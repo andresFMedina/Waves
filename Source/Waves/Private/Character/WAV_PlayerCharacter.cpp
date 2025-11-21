@@ -40,7 +40,7 @@ AWAV_PlayerCharacter::AWAV_PlayerCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 	
-	
+	Tags.Add(WAVTags::Player);
 }
 
 UAbilitySystemComponent* AWAV_PlayerCharacter::GetAbilitySystemComponent() const
@@ -58,8 +58,10 @@ void AWAV_PlayerCharacter::PossessedBy(AController* NewController)
 	if (!GetAbilitySystemComponent()) return;
 
 	GetAbilitySystemComponent()->InitAbilityActorInfo(GetPlayerState(), this);
+	OnASCInitialized.Broadcast(GetAbilitySystemComponent(), GetAttributeSet());
+	
 	GiveStartupAbilities();
-	InitializeAbilities();
+	InitializeAttributes();
 }
 
 

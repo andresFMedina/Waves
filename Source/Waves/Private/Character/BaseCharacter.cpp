@@ -4,6 +4,10 @@
 #include "Character/BaseCharacter.h"
 #include "AbilitySystemComponent.h"
 
+namespace WAVTags
+{
+	const FName Player = TEXT("Player");
+}
 
 // Sets default values
 ABaseCharacter::ABaseCharacter()
@@ -30,15 +34,32 @@ void ABaseCharacter::GiveStartupAbilities()
 	}
 }
 
-void ABaseCharacter::InitializeAbilities() const
+void ABaseCharacter::ApplyGameplayEffect(TSubclassOf<UGameplayEffect> GE_ToApply, float Level) const
 {
-	//checkf(InitAttributesEffect, TEXT("InitAttributesEffect must not be null"));
-	if (!InitAttributesEffect) return;
+	checkf(GE_ToApply, TEXT("Invalid GameplayEffect To Apply"));
 
-	const FGameplayEffectContextHandle EffectContextHandle = GetAbilitySystemComponent()->MakeEffectContext();
-	const FGameplayEffectSpecHandle SpecHandle = GetAbilitySystemComponent()->MakeOutgoingSpec(InitAttributesEffect, 1.f, EffectContextHandle);
+	const FGameplayEffectContextHandle EffectContext= GetAbilitySystemComponent()->MakeEffectContext();
+	const FGameplayEffectSpecHandle SpecHandle = GetAbilitySystemComponent()->MakeOutgoingSpec(GE_ToApply, Level, EffectContext);
 
 	GetAbilitySystemComponent()->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+}
+
+void ABaseCharacter::InitializeAttributes() const
+{
+	ApplyGameplayEffect(InitAttributesEffect);
+}
+
+void ABaseCharacter::OnHealthChanged(const FOnAttributeChangeData& Data)
+{
+	if (Data.NewValue <= 0.f)
+	{
+		HandleDeath();
+	}
+}
+
+void ABaseCharacter::HandleDeath()
+{
+	bIsAlive = false;
 }
 
 

@@ -16,7 +16,7 @@ class WAVES_API AWAV_PlayerCharacter : public ABaseCharacter
 
 public:	
 	AWAV_PlayerCharacter();
-	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const;
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 
 	virtual void PossessedBy(AController* NewController) override;	
 
