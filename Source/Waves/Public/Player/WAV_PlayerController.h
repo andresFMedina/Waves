@@ -15,6 +15,16 @@ UCLASS()
 class WAVES_API AWAV_PlayerController : public APlayerController
 {
 	GENERATED_BODY()
+
+public:
+	/** Console: chooses the level-up upgrade at Index (0-based) of the current choices. Provisional until the UI. */
+	UFUNCTION(Exec, Category = "Waves|Progression")
+	void WavesChooseUpgrade(int32 Index);
+
+	/** Console (testing): grants Amount experience to the possessed pawn. */
+	UFUNCTION(Exec, Category = "Waves|Progression")
+	void WavesGiveXP(float Amount);
+
 protected:
 	virtual void SetupInputComponent() override;
 

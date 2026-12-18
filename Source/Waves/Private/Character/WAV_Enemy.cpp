@@ -7,6 +7,8 @@
 #include "AbilitySystem/WAV_AbilitySystemComponent.h"
 #include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
 #include "AIController.h"
+#include "Kismet/GameplayStatics.h"
+#include "Utils/WAV_BlueprintLibrary.h"
 
 
 // Sets default values
@@ -39,7 +41,7 @@ void AWAV_Enemy::BeginPlay()
 
 	GiveStartupAbilities();
 	InitializeAttributes();
-	BindHealthChanged();
+	BindAttributeCallbacks();
 }
 
 void AWAV_Enemy::HandleDeath()
@@ -56,6 +58,19 @@ void AWAV_Enemy::HandleDeath()
 	Super::HandleDeath();
 
 	SetLifeSpan(DeathLifeSpan);
+
+	// Experience goes to the killer when it is on the player's side, otherwise to the (single) local player.
+	AActor* Killer = GetLastDamageInstigator();
+	if (!Killer || !Killer->ActorHasTag(WAVTags::Player))
+	{
+		Killer = UGameplayStatics::GetPlayerPawn(this, 0);
+	}
+	UWAV_BlueprintLibrary::GrantExperience(Killer, GetExperienceReward());
+}
+
+float AWAV_Enemy::GetExperienceReward() const
+{
+	return ExperienceReward * (1.f + ExperienceRewardPerLevel * (GetCharacterLevel() - 1.f));
 }
 
 void AWAV_Enemy::RotateToTarget_Implementation(AActor* RotateTarget)

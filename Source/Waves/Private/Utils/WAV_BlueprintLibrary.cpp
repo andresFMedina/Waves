@@ -6,7 +6,9 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
+#include "AbilitySystem/AttributeSet/WAV_PlayerAttributeSet.h"
 #include "AbilitySystem/Effects/WAV_DamageEffect.h"
+#include "AbilitySystem/Effects/WAV_ExperienceEffect.h"
 #include "Character/BaseCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Utils/GameplayTags.h"
@@ -66,6 +68,21 @@ bool UWAV_BlueprintLibrary::ApplyDamage(AActor* Source, AActor* Target, float Ba
 		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Target, WavesTags::Events::Enemy::HitReact, Payload);
 	}
 
+	return true;
+}
+
+bool UWAV_BlueprintLibrary::GrantExperience(AActor* Recipient, float Amount)
+{
+	if (Amount <= 0.f) return false;
+
+	UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Recipient);
+	if (!ASC || !ASC->HasAttributeSetForAttribute(UWAV_PlayerAttributeSet::GetCurrentExperienceAttribute())) return false;
+
+	const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(UWAV_ExperienceEffect::StaticClass(), 1.f, ASC->MakeEffectContext());
+	if (!Spec.IsValid()) return false;
+
+	Spec.Data->SetSetByCallerMagnitude(WavesTags::Data::Experience, Amount);
+	ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 	return true;
 }
 

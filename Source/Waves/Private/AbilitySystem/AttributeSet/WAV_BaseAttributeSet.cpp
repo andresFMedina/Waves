@@ -10,6 +10,23 @@
 UWAV_BaseAttributeSet::UWAV_BaseAttributeSet()
 {
 	InitAttackPower(1.f);
+	InitMoveSpeedMultiplier(1.f);
+}
+
+void UWAV_BaseAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
+{
+	Super::PostAttributeChange(Attribute, OldValue, NewValue);
+
+	// MaxHealth changes after initialization (upgrades, buffs) move the current Health by the same amount,
+	// so a +MaxHealth upgrade also heals, and a reduction never leaves Health above the new maximum.
+	if (Attribute == GetMaxHealthAttribute() && OldValue > 0.f && !FMath::IsNearlyEqual(OldValue, NewValue))
+	{
+		const float CurrentHealth = GetHealth();
+		if (CurrentHealth > 0.f)
+		{
+			SetHealth(FMath::Clamp(CurrentHealth + (NewValue - OldValue), 1.f, NewValue));
+		}
+	}
 }
 
 void UWAV_BaseAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
@@ -20,6 +37,10 @@ void UWAV_BaseAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribu
 	if (Attribute == GetHealthAttribute() || Attribute == GetMaxHealthAttribute() || Attribute == GetAttackPowerAttribute())
 	{
 		NewValue = FMath::Max(NewValue, 0.f);
+	}
+	else if (Attribute == GetMoveSpeedMultiplierAttribute())
+	{
+		NewValue = FMath::Max(NewValue, 0.1f);
 	}
 }
 

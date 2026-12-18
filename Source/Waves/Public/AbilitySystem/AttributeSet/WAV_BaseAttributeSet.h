@@ -25,6 +25,7 @@ public:
 
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 	virtual void PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data) override;
+	virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
 
 	UPROPERTY(BlueprintAssignable)
 	FAttributesInitialized OnAttribInitialized;
@@ -43,6 +44,11 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Waves|Attributes")
 	FGameplayAttributeData AttackPower;
 	ATTRIBUTE_ACCESSORS(ThisClass, AttackPower)
+
+	/** Multiplier of the character's base MaxWalkSpeed (1 = unmodified). Upgrades add to it, slows reduce it. */
+	UPROPERTY(BlueprintReadOnly, Category="Waves|Attributes")
+	FGameplayAttributeData MoveSpeedMultiplier;
+	ATTRIBUTE_ACCESSORS(ThisClass, MoveSpeedMultiplier)
 
 	/** Meta attribute: damage received this execution. Converted into Health loss and reset to 0. */
 	UPROPERTY(BlueprintReadOnly, Category="Waves|Attributes|Meta")

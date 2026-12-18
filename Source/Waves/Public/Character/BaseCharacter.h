@@ -52,6 +52,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Waves|Attributes")
 	float GetCharacterLevel() const {return CharacterLevel;}
 
+	/** Instigator of the last damage that reduced Health (e.g. the killer once dead). May be null. */
+	UFUNCTION(BlueprintPure, Category = "Waves|Death")
+	AActor* GetLastDamageInstigator() const {return LastDamageInstigator.Get();}
+
 	/** Turns the character to face RotateTarget (yaw only). Base version snaps instantly; Blueprints may override. */
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Waves|Movement")
 	void RotateToTarget(AActor* RotateTarget);
@@ -63,10 +67,15 @@ protected:
 	void ApplyGameplayEffect(TSubclassOf<UGameplayEffect> GE_ToApply, float Level = 1.f) const;
 	void InitializeAttributes() const;
 
-	/** Subscribes OnHealthChanged to the Health attribute (only once). Call after the ASC actor info is initialized. */
-	void BindHealthChanged();
+	/**
+	 * Subscribes to the Health and MoveSpeedMultiplier attributes (only once) and applies the current speed multiplier.
+	 * Call after the ASC actor info is initialized.
+	 */
+	void BindAttributeCallbacks();
 
 	void OnHealthChanged(const FOnAttributeChangeData& Data);
+	void OnMoveSpeedMultiplierChanged(const FOnAttributeChangeData& Data);
+	void ApplyMoveSpeedMultiplier(float Multiplier);
 
 	/** Disables collision/movement, cancels abilities, plays DeathAnimation (or ragdolls) and broadcasts OnDeath. */
 	virtual void HandleDeath();
@@ -109,6 +118,10 @@ private:
 	bool bIsAlive = true;
 
 	FDelegateHandle HealthChangedHandle;
+	FDelegateHandle MoveSpeedChangedHandle;
+	TWeakObjectPtr<AActor> LastDamageInstigator;
+	/** MaxWalkSpeed before MoveSpeedMultiplier, captured when the attribute callbacks are bound. */
+	float BaseMaxWalkSpeed = 0.f;
 	float LastHitReactTime = -1000.f;
 	FTimerHandle DeathPoseTimerHandle;
 };

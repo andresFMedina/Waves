@@ -59,4 +59,11 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Waves|Damage")
 	static bool ApplyDamage(AActor* Source, AActor* Target, float BaseDamage);
+
+	/**
+	 * Adds Amount to Recipient's CurrentExperience through UWAV_ExperienceEffect (may level it up).
+	 * @return false if Recipient has no player attribute set or Amount <= 0.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Waves|Progression")
+	static bool GrantExperience(AActor* Recipient, float Amount);
 };

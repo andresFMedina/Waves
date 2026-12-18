@@ -5,6 +5,7 @@ namespace WavesTags
 	namespace Data
 	{
 		UE_DEFINE_GAMEPLAY_TAG(Damage, "WavesTags.Data.Damage")
+		UE_DEFINE_GAMEPLAY_TAG(Experience, "WavesTags.Data.Experience")
 	}
 	namespace Status
 	{

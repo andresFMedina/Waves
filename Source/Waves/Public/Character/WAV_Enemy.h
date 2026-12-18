@@ -39,6 +39,18 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Death", meta = (ClampMin = "0.1"))
 	float DeathLifeSpan {5.f};
 
+	/** Experience granted to the killer at CharacterLevel 1. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Experience", meta = (ClampMin = "0.0"))
+	float ExperienceReward {10.f};
+
+	/** Extra fraction of ExperienceReward per level above 1 (0.25 -> level 5 gives x2). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Experience", meta = (ClampMin = "0.0"))
+	float ExperienceRewardPerLevel {0.25f};
+
+	/** Experience this enemy grants when killed, scaled by its CharacterLevel. */
+	UFUNCTION(BlueprintPure, Category = "Waves|Experience")
+	float GetExperienceReward() const;
+
 protected:
 
 	virtual void BeginPlay() override;

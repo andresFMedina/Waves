@@ -71,7 +71,7 @@ void AWAV_PlayerCharacter::PossessedBy(AController* NewController)
 	
 	GiveStartupAbilities();
 	InitializeAttributes();
-	BindHealthChanged();
+	BindAttributeCallbacks();
 }
 
 

@@ -8,7 +8,9 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "Character/BaseCharacter.h"
+#include "Progression/WAV_ProgressionComponent.h"
 #include "Utils/GameplayTags.h"
+#include "Utils/WAV_BlueprintLibrary.h"
 
 void AWAV_PlayerController::SetupInputComponent()
 {
@@ -32,6 +34,19 @@ void AWAV_PlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Triggered, this, &ThisClass::Dodge);
 		
 	}
+}
+
+void AWAV_PlayerController::WavesChooseUpgrade(int32 Index)
+{
+	if (UWAV_ProgressionComponent* Progression = UWAV_ProgressionComponent::FindProgressionComponent(this))
+	{
+		Progression->ChooseUpgrade(Index);
+	}
+}
+
+void AWAV_PlayerController::WavesGiveXP(float Amount)
+{
+	UWAV_BlueprintLibrary::GrantExperience(GetPawn(), Amount);
 }
 
 void AWAV_PlayerController::Jump()

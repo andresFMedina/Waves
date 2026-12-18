@@ -9,6 +9,8 @@ namespace WavesTags
 	{
 		/** SetByCaller magnitude used by the damage effect. */
 		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage)
+		/** SetByCaller magnitude used by the experience effect. */
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Experience)
 	}
 	namespace Status
 	{

@@ -8,6 +8,7 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimMontage.h"
 #include "Components/CapsuleComponent.h"
+#include "GameplayEffectExtension.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Utils/GameplayTags.h"
 
@@ -57,17 +58,41 @@ void ABaseCharacter::InitializeAttributes() const
 	ApplyGameplayEffect(InitAttributesEffect, CharacterLevel);
 }
 
-void ABaseCharacter::BindHealthChanged()
+void ABaseCharacter::BindAttributeCallbacks()
 {
 	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
 	if (!ASC || HealthChangedHandle.IsValid()) return;
 
 	HealthChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UWAV_BaseAttributeSet::GetHealthAttribute()).AddUObject(this, &ThisClass::OnHealthChanged);
+
+	BaseMaxWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
+	const FGameplayAttribute MoveSpeedAttribute = UWAV_BaseAttributeSet::GetMoveSpeedMultiplierAttribute();
+	MoveSpeedChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(MoveSpeedAttribute).AddUObject(this, &ThisClass::OnMoveSpeedMultiplierChanged);
+	if (ASC->HasAttributeSetForAttribute(MoveSpeedAttribute))
+	{
+		ApplyMoveSpeedMultiplier(ASC->GetNumericAttribute(MoveSpeedAttribute));
+	}
+}
+
+void ABaseCharacter::OnMoveSpeedMultiplierChanged(const FOnAttributeChangeData& Data)
+{
+	ApplyMoveSpeedMultiplier(Data.NewValue);
+}
+
+void ABaseCharacter::ApplyMoveSpeedMultiplier(float Multiplier)
+{
+	if (BaseMaxWalkSpeed <= 0.f) return;
+	GetCharacterMovement()->MaxWalkSpeed = BaseMaxWalkSpeed * FMath::Max(Multiplier, 0.f);
 }
 
 void ABaseCharacter::OnHealthChanged(const FOnAttributeChangeData& Data)
 {
 	if (!bIsAlive) return;
+
+	if (Data.NewValue < Data.OldValue && Data.GEModData)
+	{
+		LastDamageInstigator = Data.GEModData->EffectSpec.GetContext().GetOriginalInstigator();
+	}
 
 	if (Data.NewValue <= 0.f && Data.OldValue > 0.f)
 	{
