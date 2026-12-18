@@ -92,7 +92,7 @@ void UWAV_SearchForTarget::AttackTarget(TEnumAsByte<EPathFollowingResult::Type> 
 	if (!OwningEnemy.IsValid() || !TargetCharacter.IsValid()) return;
 	OwningEnemy->RotateToTarget(TargetCharacter.Get());
 	
-	AttackDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, OwningEnemy->GetTimelineLength());
+	AttackDelayTask = UAbilityTask_WaitDelay::WaitDelay(this, OwningEnemy->GetRotateToTargetDuration());
 	AttackDelayTask->OnFinish.AddDynamic(this, &ThisClass::Attack);
 	AttackDelayTask->Activate();
 }

@@ -62,4 +62,15 @@ void ABaseCharacter::HandleDeath()
 	bIsAlive = false;
 }
 
+void ABaseCharacter::RotateToTarget_Implementation(AActor* RotateTarget)
+{
+	if (!RotateTarget) return;
+
+	FVector ToTarget = RotateTarget->GetActorLocation() - GetActorLocation();
+	ToTarget.Z = 0.f;
+	if (ToTarget.IsNearlyZero()) return;
+
+	SetActorRotation(FRotator(0.f, ToTarget.Rotation().Yaw, 0.f));
+}
+
 

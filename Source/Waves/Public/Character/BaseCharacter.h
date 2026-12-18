@@ -37,7 +37,8 @@ public:
 
 	void SetIsAlive(const bool bAlive) {bIsAlive = bAlive;}
 
-	UFUNCTION(BlueprintImplementableEvent)
+	/** Turns the character to face RotateTarget (yaw only). Base version snaps instantly; Blueprints may override. */
+	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Waves|Movement")
 	void RotateToTarget(AActor* RotateTarget);
 	
 

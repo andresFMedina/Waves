@@ -18,6 +18,7 @@ public:
 	AWAV_Enemy();
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	virtual UAttributeSet* GetAttributeSet() const override { return AttributeSet; }
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|AI")
 	float AcceptanceRadius {300.f};
@@ -26,14 +27,27 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|AI")
 	float MaxAttackDelay {1.f};
 
-	UFUNCTION(BlueprintImplementableEvent)
-	float GetTimelineLength();
+	/** Seconds the enemy takes to turn towards its target before attacking. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|AI", meta = (ClampMin = "0.0"))
+	float RotateToTargetDuration {0.25f};
+
+	float GetRotateToTargetDuration() const { return RotateToTargetDuration; }
+
+	virtual void RotateToTarget_Implementation(AActor* RotateTarget) override;
 
 protected:
 
 	virtual void BeginPlay() override;
 	virtual void HandleDeath() override;
-	
+
+private:
+	void StepRotateToTarget();
+
+	FTimerHandle RotateTimerHandle;
+	FQuat RotateStartQuat;
+	FQuat RotateEndQuat;
+	float RotateStartTime = 0.f;
+
 	UPROPERTY(VisibleAnywhere, Category = "Waves|AbilitySystem")
 	TObjectPtr<UAbilitySystemComponent> AbilitySystemComponent;
 	UPROPERTY(VisibleAnywhere, Category = "Waves|Attributes")

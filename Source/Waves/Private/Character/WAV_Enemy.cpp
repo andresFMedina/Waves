@@ -44,4 +44,36 @@ void AWAV_Enemy::HandleDeath()
 	Super::HandleDeath();
 }
 
+void AWAV_Enemy::RotateToTarget_Implementation(AActor* RotateTarget)
+{
+	if (!RotateTarget) return;
+
+	FVector ToTarget = RotateTarget->GetActorLocation() - GetActorLocation();
+	ToTarget.Z = 0.f;
+	if (ToTarget.IsNearlyZero()) return;
+
+	RotateStartQuat = GetActorQuat();
+	RotateEndQuat = FRotator(0.f, ToTarget.Rotation().Yaw, 0.f).Quaternion();
+
+	if (RotateToTargetDuration <= KINDA_SMALL_NUMBER)
+	{
+		SetActorRotation(RotateEndQuat);
+		return;
+	}
+
+	RotateStartTime = GetWorld()->GetTimeSeconds();
+	GetWorldTimerManager().SetTimer(RotateTimerHandle, this, &ThisClass::StepRotateToTarget, 1.f / 60.f, true);
+}
+
+void AWAV_Enemy::StepRotateToTarget()
+{
+	const float Alpha = FMath::Clamp((GetWorld()->GetTimeSeconds() - RotateStartTime) / RotateToTargetDuration, 0.f, 1.f);
+	SetActorRotation(FQuat::Slerp(RotateStartQuat, RotateEndQuat, FMath::SmoothStep(0.f, 1.f, Alpha)));
+
+	if (Alpha >= 1.f)
+	{
+		GetWorldTimerManager().ClearTimer(RotateTimerHandle);
+	}
+}
+
 

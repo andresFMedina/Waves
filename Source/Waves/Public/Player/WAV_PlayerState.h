@@ -18,6 +18,7 @@ public:
 	AWAV_PlayerState();
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	UAttributeSet* GetAttributeSet() const { return AttributeSet; }
 
 private:
 	UPROPERTY(VisibleAnywhere, Category="Waves|Abilities")

@@ -41,4 +41,9 @@ Roguelike de oleadas en **Unreal Engine 5.9** (migrado desde 5.6). Personaje jug
 2. **Muerte**: `TODO` en `WAV_BaseAttributeSet::PostGameplayEffectExecute` (enviar evento de muerte); `HandleDeath` solo pone `bIsAlive = false`.
 3. Combo real (ventana de input / secciones de montaje) si se quiere más de 2 golpes.
 4. Habilidad definitiva, `WAV_AttributeWidget` (bind incompleto), menú frontend.
-5. Hay muchos cambios sin commitear (frontend CommonUI + arreglos de migración). Hay un `Source/Waves/Private/Utils/Dockerfile` vacío que parece puesto por error.
+5. `GE_PlayerInitAttributes` tiene 3 modificadores rotos (CurrentExperience, ExperienceForNextLevel, Money → "null modifier attribute"). `BP_WAV_IceChunk` no se destruye nunca.
+
+## Versionado y backups
+
+- **`Content/` está en `.gitignore`**: los Blueprints/assets NO están en git. Antes de editar assets por MCP, copiar `Content/Waves` a `Saved/ContentBackups/<fecha>_<fase>/`.
+- Plan de la v1 por fases en la rama `feature/v1` (fase 0 hecha: fin de `GA_SpecialAttack`, giro de enemigos en C++ `AWAV_Enemy::RotateToTarget_Implementation`, `GetAttributeSet()` en enemigo y jugador).

@@ -51,6 +51,12 @@ UAbilitySystemComponent* AWAV_PlayerCharacter::GetAbilitySystemComponent() const
 	return WavesPlayerState->GetAbilitySystemComponent();
 }
 
+UAttributeSet* AWAV_PlayerCharacter::GetAttributeSet() const
+{
+	const AWAV_PlayerState* WavesPlayerState = Cast<AWAV_PlayerState>(GetPlayerState());
+	return WavesPlayerState ? WavesPlayerState->GetAttributeSet() : nullptr;
+}
+
 void AWAV_PlayerCharacter::PossessedBy(AController* NewController)
 {
 	Super::PossessedBy(NewController);
