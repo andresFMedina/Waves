@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystem/WAV_AbilitySystemComponent.h"
 #include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
+#include "AIController.h"
 
 
 // Sets default values
@@ -15,6 +16,8 @@ AWAV_Enemy::AWAV_Enemy()
 
 	AbilitySystemComponent = CreateDefaultSubobject<UWAV_AbilitySystemComponent>("AbilitySystemComponent");
 	AttributeSet = CreateDefaultSubobject<UWAV_BaseAttributeSet>("AttributeSet");
+
+	Tags.Add(WAVTags::Enemy);
 }
 
 UAbilitySystemComponent* AWAV_Enemy::GetAbilitySystemComponent() const
@@ -26,6 +29,9 @@ void AWAV_Enemy::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// Placed instances may have overridden the Tags array; the side tag is required by damage and AI.
+	Tags.AddUnique(WAVTags::Enemy);
+
 	if (!GetAbilitySystemComponent()) return;
 
 	GetAbilitySystemComponent()->InitAbilityActorInfo(this,this);
@@ -33,15 +39,23 @@ void AWAV_Enemy::BeginPlay()
 
 	GiveStartupAbilities();
 	InitializeAttributes();
-
-	UWAV_BaseAttributeSet* BaseAttributeSet = Cast<UWAV_BaseAttributeSet>(GetAttributeSet());
-	if (!BaseAttributeSet) return;
-	GetAbilitySystemComponent()->GetGameplayAttributeValueChangeDelegate(BaseAttributeSet->GetHealthAttribute()).AddUObject(this, &ThisClass::OnHealthChanged);
+	BindHealthChanged();
 }
 
 void AWAV_Enemy::HandleDeath()
 {
+	if (!IsAlive()) return;
+
+	GetWorldTimerManager().ClearTimer(RotateTimerHandle);
+
+	if (AAIController* AIController = Cast<AAIController>(GetController()))
+	{
+		AIController->StopMovement();
+	}
+
 	Super::HandleDeath();
+
+	SetLifeSpan(DeathLifeSpan);
 }
 
 void AWAV_Enemy::RotateToTarget_Implementation(AActor* RotateTarget)

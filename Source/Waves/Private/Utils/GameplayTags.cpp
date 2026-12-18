@@ -2,8 +2,19 @@
 
 namespace WavesTags
 {
+	namespace Data
+	{
+		UE_DEFINE_GAMEPLAY_TAG(Damage, "WavesTags.Data.Damage")
+	}
+	namespace Status
+	{
+		UE_DEFINE_GAMEPLAY_TAG(Dead, "WavesTags.Status.Dead")
+	}
 	namespace Events
 	{
+		UE_DEFINE_GAMEPLAY_TAG(Death, "WavesTags.Events.Death")
+		UE_DEFINE_GAMEPLAY_TAG(MeleeHit, "WavesTags.Events.MeleeHit")
+
 		namespace Enemy
 		{
 			UE_DEFINE_GAMEPLAY_TAG(EndAttack, "WavesTags.Events.Enemy.EndAttack")			

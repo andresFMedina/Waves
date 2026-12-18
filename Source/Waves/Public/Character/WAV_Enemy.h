@@ -35,6 +35,10 @@ public:
 
 	virtual void RotateToTarget_Implementation(AActor* RotateTarget) override;
 
+	/** Seconds the corpse stays in the level before being destroyed. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Death", meta = (ClampMin = "0.1"))
+	float DeathLifeSpan {5.f};
+
 protected:
 
 	virtual void BeginPlay() override;

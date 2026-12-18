@@ -3,8 +3,71 @@
 
 #include "Utils/WAV_BlueprintLibrary.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
+#include "AbilitySystem/Effects/WAV_DamageEffect.h"
 #include "Character/BaseCharacter.h"
 #include "Kismet/GameplayStatics.h"
+#include "Utils/GameplayTags.h"
+
+bool UWAV_BlueprintLibrary::AreHostile(const AActor* A, const AActor* B)
+{
+	if (!A || !B || A == B) return false;
+
+	const bool bAIsPlayer = A->ActorHasTag(WAVTags::Player);
+	const bool bAIsEnemy = A->ActorHasTag(WAVTags::Enemy);
+	const bool bBIsPlayer = B->ActorHasTag(WAVTags::Player);
+	const bool bBIsEnemy = B->ActorHasTag(WAVTags::Enemy);
+
+	return (bAIsPlayer && bBIsEnemy) || (bAIsEnemy && bBIsPlayer);
+}
+
+float UWAV_BlueprintLibrary::GetAttackPower(const AActor* Actor)
+{
+	const UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(const_cast<AActor*>(Actor));
+	if (!ASC) return 1.f;
+
+	const FGameplayAttribute AttackPowerAttribute = UWAV_BaseAttributeSet::GetAttackPowerAttribute();
+	return ASC->HasAttributeSetForAttribute(AttackPowerAttribute) ? ASC->GetNumericAttribute(AttackPowerAttribute) : 1.f;
+}
+
+bool UWAV_BlueprintLibrary::ApplyDamage(AActor* Source, AActor* Target, float BaseDamage)
+{
+	if (BaseDamage <= 0.f || !AreHostile(Source, Target)) return false;
+
+	const ABaseCharacter* TargetCharacter = Cast<ABaseCharacter>(Target);
+	if (TargetCharacter && !TargetCharacter->IsAlive()) return false;
+
+	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Target);
+	if (!TargetASC) return false;
+
+	// A source without ability system (e.g. a trap) still deals damage, applied by the target to itself.
+	UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Source);
+	UAbilitySystemComponent* ApplyingASC = SourceASC ? SourceASC : TargetASC;
+
+	FGameplayEffectContextHandle Context = ApplyingASC->MakeEffectContext();
+	Context.AddInstigator(Source, Source);
+
+	const FGameplayEffectSpecHandle Spec = ApplyingASC->MakeOutgoingSpec(UWAV_DamageEffect::StaticClass(), 1.f, Context);
+	if (!Spec.IsValid()) return false;
+
+	const float Damage = BaseDamage * GetAttackPower(Source);
+	Spec.Data->SetSetByCallerMagnitude(WavesTags::Data::Damage, Damage);
+	ApplyingASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+
+	if (!TargetCharacter || TargetCharacter->IsAlive())
+	{
+		FGameplayEventData Payload;
+		Payload.EventTag = WavesTags::Events::Enemy::HitReact;
+		Payload.Instigator = Source;
+		Payload.Target = Target;
+		Payload.EventMagnitude = Damage;
+		UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Target, WavesTags::Events::Enemy::HitReact, Payload);
+	}
+
+	return true;
+}
 
 Waves_EHitDirection UWAV_BlueprintLibrary::GetHitDirection(const FVector& TargetForward, const FVector& ToInstigator)
 {

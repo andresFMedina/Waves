@@ -2,18 +2,64 @@
 
 
 #include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
-#include "GameplayEffectExtension.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
+#include "GameplayEffectExtension.h"
+#include "Utils/GameplayTags.h"
+
+UWAV_BaseAttributeSet::UWAV_BaseAttributeSet()
+{
+	InitAttackPower(1.f);
+}
+
+void UWAV_BaseAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
+{
+	Super::PreAttributeChange(Attribute, NewValue);
+
+	// Only the lower bound here: init effects may set Health before MaxHealth in the same execution.
+	if (Attribute == GetHealthAttribute() || Attribute == GetMaxHealthAttribute() || Attribute == GetAttackPowerAttribute())
+	{
+		NewValue = FMath::Max(NewValue, 0.f);
+	}
+}
 
 void UWAV_BaseAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
 {
 	Super::PostGameplayEffectExecute(Data);
 
-	if (Data.EvaluatedData.Attribute == GetHealthAttribute() && GetHealth() <= 0.f)
+	bool bJustDied = false;
+
+	if (Data.EvaluatedData.Attribute == GetIncomingDamageAttribute())
 	{
-		FGameplayEventData Payload;
-		Payload.Instigator = Data.Target.GetAvatarActor();
-		//TODO: Create logic to send events for death 
+		const float OldHealth = GetHealth();
+		const float Damage = GetIncomingDamage();
+		SetIncomingDamage(0.f);
+		if (Damage > 0.f && OldHealth > 0.f)
+		{
+			SetHealth(FMath::Max(OldHealth - Damage, 0.f));
+			bJustDied = GetHealth() <= 0.f;
+		}
+	}
+	else if (Data.EvaluatedData.Attribute == GetHealthAttribute())
+	{
+		if (GetMaxHealth() > 0.f && GetHealth() > GetMaxHealth())
+		{
+			SetHealth(GetMaxHealth());
+		}
+		// Direct Health modifiers (e.g. instant init effects) only count as death when they removed health.
+		bJustDied = bAttributesInitialized && GetHealth() <= 0.f && Data.EvaluatedData.Magnitude < 0.f;
+	}
+
+	if (bJustDied)
+	{
+		if (AActor* Avatar = Data.Target.GetAvatarActor())
+		{
+			FGameplayEventData Payload;
+			Payload.EventTag = WavesTags::Events::Death;
+			Payload.Target = Avatar;
+			Payload.Instigator = Data.EffectSpec.GetContext().GetOriginalInstigator();
+			UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(Avatar, WavesTags::Events::Death, Payload);
+		}
 	}
 
 	if (!bAttributesInitialized)

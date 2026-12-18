@@ -21,6 +21,9 @@ class WAVES_API UWAV_BaseAttributeSet : public UAttributeSet
 	GENERATED_BODY()
 
 public:
+	UWAV_BaseAttributeSet();
+
+	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
 	virtual void PostGameplayEffectExecute(const struct FGameplayEffectModCallbackData& Data) override;
 
 	UPROPERTY(BlueprintAssignable)
@@ -35,4 +38,14 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Waves|Attributes")
 	FGameplayAttributeData MaxHealth;
 	ATTRIBUTE_ACCESSORS(ThisClass, MaxHealth)
+
+	/** Multiplier applied to every base damage this character deals (1 = unmodified). */
+	UPROPERTY(BlueprintReadOnly, Category="Waves|Attributes")
+	FGameplayAttributeData AttackPower;
+	ATTRIBUTE_ACCESSORS(ThisClass, AttackPower)
+
+	/** Meta attribute: damage received this execution. Converted into Health loss and reset to 0. */
+	UPROPERTY(BlueprintReadOnly, Category="Waves|Attributes|Meta")
+	FGameplayAttributeData IncomingDamage;
+	ATTRIBUTE_ACCESSORS(ThisClass, IncomingDamage)
 };

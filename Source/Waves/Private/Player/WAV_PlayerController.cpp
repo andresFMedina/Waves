@@ -7,6 +7,7 @@
 #include "GameFramework/Character.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "Character/BaseCharacter.h"
 #include "Utils/GameplayTags.h"
 
 void AWAV_PlayerController::SetupInputComponent()
@@ -85,6 +86,9 @@ void AWAV_PlayerController::Dodge()
 
 void AWAV_PlayerController::ActivateAbility(const FGameplayTag& AbilityTag) const
 {
+	const ABaseCharacter* BaseCharacter = Cast<ABaseCharacter>(GetPawn());
+	if (BaseCharacter && !BaseCharacter->IsAlive()) return;
+
 	const auto AbilitySystemComponent = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn());
 	if (!AbilitySystemComponent) return;
 

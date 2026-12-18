@@ -4,9 +4,23 @@
 #include "NativeGameplayTags.h"
 
 namespace WavesTags
-{	
+{
+	namespace Data
+	{
+		/** SetByCaller magnitude used by the damage effect. */
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage)
+	}
+	namespace Status
+	{
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Dead)
+	}
 	namespace Events
 	{
+		/** Sent to the dying actor when its Health reaches 0. */
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Death)
+		/** Sent to the attacker by ANS_MeleeTrace for each actor hit (Payload.Target = hit actor). */
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(MeleeHit)
+
 		namespace Enemy
 		{
 			WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(EndAttack)

@@ -41,16 +41,14 @@ Decisiones del usuario: oleadas **infinitas** que escalan; XP → subir de nivel
 Reparto: sistemas en C++, contenido en Blueprints (editados por MCP). Probar en PIE solo al final de cada fase, luego commit (código + `Content/Waves`) y marcar la fase aquí.
 
 - [x] **0. Preparar** — fin de `GA_SpecialAttack`; giro de enemigos en C++ (`AWAV_Enemy::RotateToTarget_Implementation`, `RotateToTargetDuration`); `GetAttributeSet()` en enemigo y jugador; Content/Waves en LFS.
-- [ ] **1. Daño y muerte**
-  - Atributos `IncomingDamage` (meta → resta Health, clamp 0..MaxHealth) y `AttackPower` en `WAV_BaseAttributeSet`.
-  - `GE_Damage` instantáneo con SetByCaller (`Data.Damage`); helper en `WAV_BlueprintLibrary` para aplicarlo escalado por `AttackPower`.
-  - `ANS_MeleeTrace` (AnimNotifyState C++): sweep desde sockets del arma, envía evento de golpe una vez por actor; las habilidades (Aurora, `GA_DragonAttack`, `GA_MutantAttack`) esperan el evento y aplican daño.
-  - `AWAV_Projectile`: colisión esfera + spec de daño (ExposeOnSpawn) al solapar enemigo, luego destruir; `InitialLifeSpan`.
-  - Bandos por tags `Player` / `Enemy` (no dañar al propio bando).
-  - Muerte: completar `TODO` de `PostGameplayEffectExecute` (evento `Events.Death`); `HandleDeath` desactiva colisión/movimiento, cancela habilidades, montaje de muerte; enemigo se destruye tras unos segundos. Jugador también se suscribe a `OnHealthChanged`.
-  - Hit react en enemigos (tag `WavesTags.Events.Enemy.HitReact` ya existe).
-  - Arreglar `GE_PlayerInitAttributes` (3 modificadores rotos: CurrentExperience, ExperienceForNextLevel, Money).
-  - Se puede partir en 1a (C++) y 1b (Blueprints + PIE).
+- [x] **1. Daño y muerte** (probado en PIE 2026-12-18)
+  - Atributos `AttackPower` (multiplicador, 1 por defecto) e `IncomingDamage` (meta → resta Health, mín. 0, evento `WavesTags.Events.Death`).
+  - Daño: `UWAV_DamageEffect` (GE C++ instantáneo, SetByCaller `WavesTags.Data.Damage`) aplicado con `UWAV_BlueprintLibrary::ApplyDamage(Source, Target, BaseDamage)` (× `AttackPower`, solo entre bandos hostiles por tags `Player`/`Enemy`, envía `HitReact` al objetivo vivo). También `AreHostile`, `GetAttackPower`.
+  - Melee: `UANS_MeleeTrace` (sweep por sockets, evento `WavesTags.Events.MeleeHit` una vez por actor) + `UWAV_DamageAbility` (padre de `GA_BasicAttack` 20, `GA_DragonAttack` 25, `GA_MutantAttack` 10; escucha el evento y aplica `BaseDamage`). Montajes con el notify copiados a `Content/Waves/Animations/` (los originales de Paragon/Mutant/Dragon están en `.gitignore`).
+  - `AWAV_Projectile`: esfera de colisión raíz, `BaseDamage` ExposeOnSpawn, fuente = Instigator/Owner, se destruye al impactar (evento BP `OnImpact`), vida 5 s. `AN_SpawnIceChunk` pasa Owner = Aurora.
+  - Muerte/hit react en `ABaseCharacter` (`DeathAnimation`, `HitReactAnimation`, `AnimSlotName`; Aurora usa slot `FullBody`), `OnDeath`, enemigo `DeathLifeSpan` 5 s. El controlador ignora habilidades si el pawn está muerto.
+  - `GE_PlayerInitAttributes` arreglado: la causa era un `ClassRedirects` viejo en `DefaultEngine.ini` (WAV_PlayerAttributeSet → WAV_BaseAttributeSet), eliminado.
+  - `AcceptanceRadius`: Mutante 50, Dragón 80 (antes atacaban sin alcanzar).
 - [ ] **2. Oleadas** — `AWAV_GameMode` (padre de `BP_WAV_GameMode`, hoy vacío): pausa → spawn → oleada superada al morir todos. `AWAV_EnemySpawnPoint` en el mapa. DataAsset: enemigos con peso/oleada mínima + curvas de cantidad y nivel (nivel → `InitAttributesEffect` a ese level). Delegados OnWaveStarted / OnWaveCleared / OnEnemiesRemainingChanged.
 - [ ] **3. Progresión** — enemigo da XP al morir (GE SetByCaller); atributo `Level`; subir de nivel → pausa + elegir 1 de 3 mejoras aleatorias (DataAsset de GEs infinitos: daño, vida máx., cooldown, velocidad).
 - [ ] **4. Definitiva y cooldowns** — `GA_Definitive`: montaje ulti de Aurora, en el notify overlap esfera → `GE_Damage` + `GE_Slow` (tag que reduce MaxWalkSpeed). Cooldown GEs para especial, definitiva y esquive.

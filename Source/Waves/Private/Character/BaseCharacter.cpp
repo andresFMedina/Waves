@@ -2,11 +2,19 @@
 
 
 #include "Character/BaseCharacter.h"
+
 #include "AbilitySystemComponent.h"
+#include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Utils/GameplayTags.h"
 
 namespace WAVTags
 {
 	const FName Player = TEXT("Player");
+	const FName Enemy = TEXT("Enemy");
 }
 
 // Sets default values
@@ -49,17 +57,107 @@ void ABaseCharacter::InitializeAttributes() const
 	ApplyGameplayEffect(InitAttributesEffect);
 }
 
+void ABaseCharacter::BindHealthChanged()
+{
+	UAbilitySystemComponent* ASC = GetAbilitySystemComponent();
+	if (!ASC || HealthChangedHandle.IsValid()) return;
+
+	HealthChangedHandle = ASC->GetGameplayAttributeValueChangeDelegate(UWAV_BaseAttributeSet::GetHealthAttribute()).AddUObject(this, &ThisClass::OnHealthChanged);
+}
+
 void ABaseCharacter::OnHealthChanged(const FOnAttributeChangeData& Data)
 {
-	if (Data.NewValue <= 0.f)
+	if (!bIsAlive) return;
+
+	if (Data.NewValue <= 0.f && Data.OldValue > 0.f)
 	{
 		HandleDeath();
+	}
+	else if (Data.NewValue < Data.OldValue)
+	{
+		PlayHitReact();
 	}
 }
 
 void ABaseCharacter::HandleDeath()
 {
+	if (!bIsAlive) return;
 	bIsAlive = false;
+
+	if (UAbilitySystemComponent* ASC = GetAbilitySystemComponent())
+	{
+		ASC->CancelAllAbilities();
+		ASC->AddLooseGameplayTag(WavesTags::Status::Dead);
+	}
+
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	UCharacterMovementComponent* Movement = GetCharacterMovement();
+	Movement->StopMovementImmediately();
+	Movement->DisableMovement();
+
+	if (UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance())
+	{
+		AnimInstance->Montage_Stop(0.1f);
+	}
+
+	const float DeathDuration = PlayAnimationOnSlot(DeathAnimation, 0.f);
+	if (DeathDuration > 0.f)
+	{
+		GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+		// Freeze on the last frame so the montage does not blend back to idle.
+		TWeakObjectPtr<ABaseCharacter> WeakThis(this);
+		GetWorldTimerManager().SetTimer(DeathPoseTimerHandle, [WeakThis]()
+		{
+			if (WeakThis.IsValid())
+			{
+				WeakThis->GetMesh()->bPauseAnims = true;
+			}
+		}, FMath::Max(DeathDuration - 0.05f, 0.01f), false);
+	}
+	else
+	{
+		GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
+		GetMesh()->SetSimulatePhysics(true);
+	}
+
+	OnDeath.Broadcast(this);
+}
+
+void ABaseCharacter::PlayHitReact()
+{
+	if (!HitReactAnimation) return;
+
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (Now - LastHitReactTime < HitReactCooldown) return;
+
+	if (!bHitReactInterruptsMontages)
+	{
+		const UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
+		if (AnimInstance && AnimInstance->IsAnyMontagePlaying()) return;
+	}
+
+	if (PlayAnimationOnSlot(HitReactAnimation) > 0.f)
+	{
+		LastHitReactTime = Now;
+	}
+}
+
+float ABaseCharacter::PlayAnimationOnSlot(UAnimSequenceBase* Animation, float BlendOutTime)
+{
+	if (!Animation) return 0.f;
+
+	UAnimInstance* AnimInstance = GetMesh() ? GetMesh()->GetAnimInstance() : nullptr;
+	if (!AnimInstance) return 0.f;
+
+	if (UAnimMontage* Montage = Cast<UAnimMontage>(Animation))
+	{
+		return AnimInstance->Montage_Play(Montage);
+	}
+
+	const UAnimMontage* DynamicMontage = AnimInstance->PlaySlotAnimationAsDynamicMontage(Animation, AnimSlotName, 0.1f, BlendOutTime);
+	return DynamicMontage ? DynamicMontage->GetPlayLength() : 0.f;
 }
 
 void ABaseCharacter::RotateToTarget_Implementation(AActor* RotateTarget)
@@ -72,5 +170,3 @@ void ABaseCharacter::RotateToTarget_Implementation(AActor* RotateTarget)
 
 	SetActorRotation(FRotator(0.f, ToTarget.Rotation().Yaw, 0.f));
 }
-
-

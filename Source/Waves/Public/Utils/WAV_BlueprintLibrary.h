@@ -42,5 +42,21 @@ public:
 	static FName GetDashDirectionName(const FVector& LastInputDirection);
 	
 	UFUNCTION(BlueprintCallable, Category = "WAV_BlueprintLibrary")
-	static FClosestActorWithTagResult FindClosestActorWithTag(const UObject* WorldContextObject, const FVector& Origin, const FName& Tag);	
+	static FClosestActorWithTagResult FindClosestActorWithTag(const UObject* WorldContextObject, const FVector& Origin, const FName& Tag);
+
+	/** True when A and B belong to opposite sides (actor tags "Player" / "Enemy"). */
+	UFUNCTION(BlueprintPure, Category = "Waves|Damage")
+	static bool AreHostile(const AActor* A, const AActor* B);
+
+	/** AttackPower attribute of Actor's ability system, or 1 if it has none. */
+	UFUNCTION(BlueprintPure, Category = "Waves|Damage")
+	static float GetAttackPower(const AActor* Actor);
+
+	/**
+	 * Applies the damage effect from Source to Target: BaseDamage * Source.AttackPower.
+	 * Ignores allies, dead targets and targets without an ability system. Sends the HitReact event to a surviving target.
+	 * @return true if damage was applied.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Waves|Damage")
+	static bool ApplyDamage(AActor* Source, AActor* Target, float BaseDamage);
 };

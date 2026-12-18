@@ -41,6 +41,9 @@ AWAV_PlayerCharacter::AWAV_PlayerCharacter()
 	FollowCamera->bUsePawnControlRotation = false;
 	
 	Tags.Add(WAVTags::Player);
+
+	// Don't cut Aurora's own attacks/dodge short every time an enemy lands a hit.
+	bHitReactInterruptsMontages = false;
 }
 
 UAbilitySystemComponent* AWAV_PlayerCharacter::GetAbilitySystemComponent() const
@@ -68,6 +71,7 @@ void AWAV_PlayerCharacter::PossessedBy(AController* NewController)
 	
 	GiveStartupAbilities();
 	InitializeAttributes();
+	BindHealthChanged();
 }
 
 

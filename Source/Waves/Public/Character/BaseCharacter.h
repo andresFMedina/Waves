@@ -10,22 +10,25 @@
 namespace WAVTags
 {
 	extern WAVES_API const FName Player;
+	extern WAVES_API const FName Enemy;
 }
 
 struct FOnAttributeChangeData;
+class UAnimSequenceBase;
 class UAttributeSet;
 class UAbilitySystemComponent;
 class UGameplayAbility;
 class UGameplayEffect;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FASCInitialized, UAbilitySystemComponent*, ASC, UAttributeSet*, AS);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCharacterDied, ABaseCharacter*, DeadCharacter);
 
 UCLASS(Abstract)
 class WAVES_API ABaseCharacter : public ACharacter, public IAbilitySystemInterface
 {
 	GENERATED_BODY()
 
-public:	
+public:
 	ABaseCharacter();
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual UAttributeSet* GetAttributeSet() const {return nullptr;}
@@ -33,6 +36,11 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FASCInitialized OnASCInitialized;
 
+	/** Broadcast once, when Health reaches 0. */
+	UPROPERTY(BlueprintAssignable, Category = "Waves|Death")
+	FCharacterDied OnDeath;
+
+	UFUNCTION(BlueprintPure, Category = "Waves|Death")
 	bool IsAlive() const {return bIsAlive;}
 
 	void SetIsAlive(const bool bAlive) {bIsAlive = bAlive;}
@@ -40,7 +48,7 @@ public:
 	/** Turns the character to face RotateTarget (yaw only). Base version snaps instantly; Blueprints may override. */
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Waves|Movement")
 	void RotateToTarget(AActor* RotateTarget);
-	
+
 
 protected:
 
@@ -48,8 +56,37 @@ protected:
 	void ApplyGameplayEffect(TSubclassOf<UGameplayEffect> GE_ToApply, float Level = 1.f) const;
 	void InitializeAttributes() const;
 
+	/** Subscribes OnHealthChanged to the Health attribute (only once). Call after the ASC actor info is initialized. */
+	void BindHealthChanged();
+
 	void OnHealthChanged(const FOnAttributeChangeData& Data);
+
+	/** Disables collision/movement, cancels abilities, plays DeathAnimation (or ragdolls) and broadcasts OnDeath. */
 	virtual void HandleDeath();
+	virtual void PlayHitReact();
+
+	/** Plays a montage, or a sequence as a dynamic montage on AnimSlotName. Returns its length (0 if not played). */
+	float PlayAnimationOnSlot(UAnimSequenceBase* Animation, float BlendOutTime = 0.25f);
+
+	/** Montage or sequence played on death. If empty the mesh ragdolls. */
+	UPROPERTY(EditDefaultsOnly, Category = "Waves|Death")
+	TObjectPtr<UAnimSequenceBase> DeathAnimation;
+
+	/** Montage or sequence played when damaged and still alive. */
+	UPROPERTY(EditDefaultsOnly, Category = "Waves|Death")
+	TObjectPtr<UAnimSequenceBase> HitReactAnimation;
+
+	/** Slot used when DeathAnimation / HitReactAnimation are plain sequences. Must exist in the Anim Blueprint. */
+	UPROPERTY(EditDefaultsOnly, Category = "Waves|Death")
+	FName AnimSlotName = TEXT("DefaultSlot");
+
+	/** If false, the hit react is skipped while another montage (e.g. an attack) is playing. */
+	UPROPERTY(EditDefaultsOnly, Category = "Waves|Death")
+	bool bHitReactInterruptsMontages = true;
+
+	/** Minimum seconds between two hit reacts. */
+	UPROPERTY(EditDefaultsOnly, Category = "Waves|Death", meta = (ClampMin = "0.0"))
+	float HitReactCooldown = 0.4f;
 
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Waves|Abilities")
@@ -59,4 +96,8 @@ private:
 
 	UPROPERTY(BlueprintReadOnly, Category = "Waves|Death", meta = (AllowPrivateAccess = "true"))
 	bool bIsAlive = true;
+
+	FDelegateHandle HealthChangedHandle;
+	float LastHitReactTime = -1000.f;
+	FTimerHandle DeathPoseTimerHandle;
 };
