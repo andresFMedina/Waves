@@ -38,6 +38,9 @@ public:
 	UFUNCTION(BlueprintPure)
 	static FName GetHitDirectionName(const Waves_EHitDirection HitDirection);
 	
+	UFUNCTION(BlueprintPure)
+	static FName GetDashDirectionName(const FVector& LastInputDirection);
+	
 	UFUNCTION(BlueprintCallable, Category = "WAV_BlueprintLibrary")
-	static FClosestActorWithTagResult FindClosestActorWithTag(const UObject* WorldContextObject, const FVector& Origin, const FName& Tag);
+	static FClosestActorWithTagResult FindClosestActorWithTag(const UObject* WorldContextObject, const FVector& Origin, const FName& Tag);	
 };

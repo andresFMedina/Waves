@@ -39,8 +39,21 @@ FName UWAV_BlueprintLibrary::GetHitDirectionName(const Waves_EHitDirection HitDi
 	}
 }
 
+FName UWAV_BlueprintLibrary::GetDashDirectionName(const FVector& LastInputDirection)
+{	
+	if (LastInputDirection.X < 0.f && LastInputDirection.Y < 0.f) return TEXT("BackLeft");
+	if (LastInputDirection.X < 0.f && LastInputDirection.Y > 0.f) return TEXT("ForwardLeft");
+	if (LastInputDirection.X > 0.f && LastInputDirection.Y < 0.f) return TEXT("BackRight");
+	if (LastInputDirection.X > 0.f && LastInputDirection.Y > 0.f) return TEXT("ForwardRight");
+	if (LastInputDirection.X > 0.f) return TEXT("Right");
+	if (LastInputDirection.X < 0.f) return TEXT("Left");
+	if (LastInputDirection.Y < 0.f) return TEXT("Back");
+	return TEXT("Forward");
+	
+}
+
 FClosestActorWithTagResult UWAV_BlueprintLibrary::FindClosestActorWithTag(const UObject* WorldContextObject, const FVector& Origin,
-                                                    const FName& Tag)
+                                                                          const FName& Tag)
 {
 	TArray<AActor*> ActorsWithTag;
 	UGameplayStatics::GetAllActorsWithTag(WorldContextObject, Tag, ActorsWithTag);

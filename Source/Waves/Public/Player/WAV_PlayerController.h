@@ -40,6 +40,9 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Waves|Abiities")
 	TObjectPtr<UInputAction> DefinitiveAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Waves|Abiities")
+	TObjectPtr<UInputAction> DodgeAction;
+
 
 	void Jump();
 	void Move(const FInputActionValue& Value);
@@ -47,6 +50,7 @@ private:
 	void BasicAttack();
 	void SpecialAttack();
 	void DefinitiveAttack();
+	void Dodge();
 	void ActivateAbility(const FGameplayTag& AbilityTag) const;
 	
 };

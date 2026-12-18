@@ -18,3 +18,5 @@ Plugins
 *.suo
 *.xcodeproj
 *.xcworkspace
+*.slnx
+*.DotSettings.user

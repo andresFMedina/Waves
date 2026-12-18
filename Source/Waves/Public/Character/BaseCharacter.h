@@ -27,7 +27,7 @@ class WAVES_API ABaseCharacter : public ACharacter, public IAbilitySystemInterfa
 
 public:	
 	ABaseCharacter();
-	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const;
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual UAttributeSet* GetAttributeSet() const {return nullptr;}
 
 	UPROPERTY(BlueprintAssignable)

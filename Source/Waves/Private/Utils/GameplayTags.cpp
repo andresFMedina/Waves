@@ -16,6 +16,7 @@ namespace WavesTags
 		UE_DEFINE_GAMEPLAY_TAG(BasicAttack, "WavesTags.WavesAbilities.BasicAttack")
 		UE_DEFINE_GAMEPLAY_TAG(SpecialAttack, "WavesTags.WavesAbilities.SpecialAttack")
 		UE_DEFINE_GAMEPLAY_TAG(Definitive, "WavesTags.WavesAbilities.Definitive")
+		UE_DEFINE_GAMEPLAY_TAG(Dodge, "WavesTags.WavesAbilities.Dodge")
 
 		namespace Enemy
 		{

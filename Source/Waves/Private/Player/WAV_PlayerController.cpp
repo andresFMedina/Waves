@@ -28,6 +28,8 @@ void AWAV_PlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(BasicAttackAction, ETriggerEvent::Triggered, this, &ThisClass::BasicAttack);
 		EnhancedInputComponent->BindAction(SpecialAttackAction, ETriggerEvent::Triggered, this, &ThisClass::SpecialAttack);
 		EnhancedInputComponent->BindAction(DefinitiveAction, ETriggerEvent::Triggered, this, &ThisClass::DefinitiveAttack);
+		EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Triggered, this, &ThisClass::Dodge);
+		
 	}
 }
 
@@ -74,6 +76,11 @@ void AWAV_PlayerController::SpecialAttack()
 void AWAV_PlayerController::DefinitiveAttack()
 {
 	ActivateAbility(WavesTags::WavesAbilities::Definitive);
+}
+
+void AWAV_PlayerController::Dodge()
+{
+	ActivateAbility(WavesTags::WavesAbilities::Dodge);
 }
 
 void AWAV_PlayerController::ActivateAbility(const FGameplayTag& AbilityTag) const
