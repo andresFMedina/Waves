@@ -54,7 +54,7 @@ void ABaseCharacter::ApplyGameplayEffect(TSubclassOf<UGameplayEffect> GE_ToApply
 
 void ABaseCharacter::InitializeAttributes() const
 {
-	ApplyGameplayEffect(InitAttributesEffect);
+	ApplyGameplayEffect(InitAttributesEffect, CharacterLevel);
 }
 
 void ABaseCharacter::BindHealthChanged()

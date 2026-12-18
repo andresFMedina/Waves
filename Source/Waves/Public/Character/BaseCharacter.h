@@ -45,6 +45,13 @@ public:
 
 	void SetIsAlive(const bool bAlive) {bIsAlive = bAlive;}
 
+	/** Level used for InitAttributesEffect. Set it before BeginPlay (e.g. with a deferred spawn) for it to apply. */
+	UFUNCTION(BlueprintCallable, Category = "Waves|Attributes")
+	void SetCharacterLevel(float NewLevel) {CharacterLevel = FMath::Max(1.f, NewLevel);}
+
+	UFUNCTION(BlueprintPure, Category = "Waves|Attributes")
+	float GetCharacterLevel() const {return CharacterLevel;}
+
 	/** Turns the character to face RotateTarget (yaw only). Base version snaps instantly; Blueprints may override. */
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Waves|Movement")
 	void RotateToTarget(AActor* RotateTarget);
@@ -87,6 +94,10 @@ protected:
 	/** Minimum seconds between two hit reacts. */
 	UPROPERTY(EditDefaultsOnly, Category = "Waves|Death", meta = (ClampMin = "0.0"))
 	float HitReactCooldown = 0.4f;
+
+	/** Level of InitAttributesEffect (curve-scaled magnitudes). The wave game mode sets it on spawned enemies. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waves|Attributes", meta = (ClampMin = "1.0"))
+	float CharacterLevel = 1.f;
 
 private:
 	UPROPERTY(EditDefaultsOnly, Category = "Waves|Abilities")

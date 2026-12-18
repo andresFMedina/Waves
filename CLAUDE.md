@@ -49,13 +49,19 @@ Reparto: sistemas en C++, contenido en Blueprints (editados por MCP). Probar en 
   - Muerte/hit react en `ABaseCharacter` (`DeathAnimation`, `HitReactAnimation`, `AnimSlotName`; Aurora usa slot `FullBody`), `OnDeath`, enemigo `DeathLifeSpan` 5 s. El controlador ignora habilidades si el pawn está muerto.
   - `GE_PlayerInitAttributes` arreglado: la causa era un `ClassRedirects` viejo en `DefaultEngine.ini` (WAV_PlayerAttributeSet → WAV_BaseAttributeSet), eliminado.
   - `AcceptanceRadius`: Mutante 50, Dragón 80 (antes atacaban sin alcanzar).
-- [ ] **2. Oleadas** — `AWAV_GameMode` (padre de `BP_WAV_GameMode`, hoy vacío): pausa → spawn → oleada superada al morir todos. `AWAV_EnemySpawnPoint` en el mapa. DataAsset: enemigos con peso/oleada mínima + curvas de cantidad y nivel (nivel → `InitAttributesEffect` a ese level). Delegados OnWaveStarted / OnWaveCleared / OnEnemiesRemainingChanged.
+- [x] **2. Oleadas** (probado en PIE 2026-12-18: oleadas 1→2→3 con 2/3/4 enemigos, niveles 1/2/3)
+  - `AWAV_GameMode` (`Source/Waves/*/Game/`, padre de `BP_WAV_GameMode`): `Intermission` (`FirstWaveDelay` 3 s / `TimeBetweenWaves` 5 s) → `InProgress` (spawn de 1 enemigo cada `SpawnInterval` 0,5 s) → oleada superada cuando mueren todos (`OnDeath`, o `OnDestroyed` si desaparecen sin morir). Delegados `OnWaveStarted(Wave, Count)`, `OnWaveCleared(Wave)`, `OnEnemiesRemainingChanged(Remaining)` (incluye los que faltan por aparecer); `StartWaves`/`StopWaves`, `GetCurrentWave`, `GetEnemiesRemaining`, `GetWavePhase`, `GetTimeUntilNextWave`. Si una oleada no consigue spawnear nada, se detiene con error en `LogWavesGameMode`.
+  - Spawn diferido: `SetCharacterLevel(level)` + `AutoPossessAI = PlacedInWorldOrSpawned` antes de `FinishSpawning` (los BP de enemigos tienen `PlacedInWorld`). `ABaseCharacter::CharacterLevel` (EditAnywhere) → level de `InitAttributesEffect`.
+  - `AWAV_EnemySpawnPoint`: punto en el suelo + `SpawnRadius` aleatorio, sube la cápsula del enemigo. Mapa `Main`: 4 en (±2400, ±2400), mirando al centro; se quitaron el Dragón y el Mutante colocados.
+  - `UWAV_WaveDataAsset` → `Content/Waves/Data/Waves/DA_Waves`: Mutante (peso 1, desde oleada 1), Dragón (peso 0,25, desde oleada 3). Curvas `C_WaveEnemyCount` (1→2, 10→12, 100→60) y `C_WaveEnemyLevel` (nivel = oleada); sin curva: 2+oleada / oleada.
+  - Escalado: `CT_EnemyScaling` (filas `HealthScale` 1+0,3·(L−1), `AttackPowerScale` 1+0,1·(L−1)); `GE_MutantIntitAttributes` y `GE_DragonInitAttributes` multiplican Health/MaxHealth por `HealthScale` y ahora también ponen `AttackPower` = `AttackPowerScale`.
+  - Truco MCP: los `FScalableFloat` dentro de los modificadores de un GE no se pueden editar con `set_editor_property` ("cannot be edited on instances"); usar `modifier.export_text()` → editar el texto → `GameplayModifierInfo().import_text(...)` y reasignar `modifiers` en el CDO.
 - [ ] **3. Progresión** — enemigo da XP al morir (GE SetByCaller); atributo `Level`; subir de nivel → pausa + elegir 1 de 3 mejoras aleatorias (DataAsset de GEs infinitos: daño, vida máx., cooldown, velocidad).
 - [ ] **4. Definitiva y cooldowns** — `GA_Definitive`: montaje ulti de Aurora, en el notify overlap esfera → `GE_Damage` + `GE_Slow` (tag que reduce MaxWalkSpeed). Cooldown GEs para especial, definitiva y esquive.
 - [ ] **5. UI (CommonUI)** — HUD (vida, XP/nivel, oleada, enemigos restantes, cooldowns; completar `WAV_AttributeWidget`), pantalla de mejora, Game Over, menú principal (Press Any Key → Jugar/Salir), barras de vida de enemigos (opcional).
 - [ ] **6. Pulido** — feedback de golpe (FX, camera shake, hitstop), balance de las 10 primeras oleadas, build empaquetado.
 
-Notas: `Aurora_AnimBlueprint` da "Divide by zero" en PIE (preexistente, menor). Mapa de pruebas: `/Game/Waves/Maps/Main` (1 Dragón, 1 Mutante, PlayerStart, NavMesh). Hay un `Main.umap` duplicado en `Content/Waves/`.
+Notas: `Aurora_AnimBlueprint` da "Divide by zero" en PIE (preexistente, menor). Mapa de pruebas: `/Game/Waves/Maps/Main` (PlayerStart, NavMesh, 4 `WAV_EnemySpawnPoint`; los enemigos los crea el GameMode). Hay un `Main.umap` duplicado en `Content/Waves/`.
 
 ## Chuleta MCP (`unreal-mcp`, editor abierto)
 
