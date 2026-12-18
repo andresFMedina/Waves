@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "GameplayTagContainer.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "WAV_BlueprintLibrary.generated.h"
 
@@ -26,6 +27,8 @@ struct FClosestActorWithTagResult
 	UPROPERTY(BlueprintReadWrite)
 	float Distance{0.f}; 
 };
+
+class UGameplayEffect;
 
 UCLASS()
 class WAVES_API UWAV_BlueprintLibrary : public UBlueprintFunctionLibrary
@@ -66,4 +69,25 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Waves|Progression")
 	static bool GrantExperience(AActor* Recipient, float Amount);
+
+	/**
+	 * Applies SlowEffect (UWAV_SlowEffect when null) from Source to a living, hostile Target,
+	 * granting WavesTags.Status.Slowed while it lasts.
+	 * @return true if the effect was applied.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Waves|Damage")
+	static bool ApplySlow(AActor* Source, AActor* Target, TSubclassOf<UGameplayEffect> SlowEffect);
+
+	/**
+	 * Cooldown of the ability that Actor owns with asset tag AbilityTag (e.g. WavesTags.WavesAbilities.Dodge).
+	 * @param TimeRemaining seconds left (0 when ready).
+	 * @param CooldownDuration total duration of the running cooldown (0 when ready).
+	 * @return true while the ability is on cooldown.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Waves|Cooldown")
+	static bool GetAbilityCooldown(const AActor* Actor, FGameplayTag AbilityTag, float& TimeRemaining, float& CooldownDuration);
+
+	/** Same as GetAbilityCooldown, but looks up the cooldown directly by its tags (e.g. WavesTags.Cooldown.Dodge). */
+	UFUNCTION(BlueprintPure, Category = "Waves|Cooldown")
+	static bool GetCooldownRemainingForTags(const AActor* Actor, const FGameplayTagContainer& CooldownTags, float& TimeRemaining, float& CooldownDuration);
 };

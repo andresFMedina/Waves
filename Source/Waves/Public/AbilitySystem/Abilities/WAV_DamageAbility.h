@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Abilities/GameplayAbility.h"
+#include "AbilitySystem/Abilities/WAV_GameplayAbility.h"
 #include "WAV_DamageAbility.generated.h"
 
 /**
@@ -12,7 +12,7 @@
  * The Blueprint child only has to play the montage and end the ability.
  */
 UCLASS(Abstract)
-class WAVES_API UWAV_DamageAbility : public UGameplayAbility
+class WAVES_API UWAV_DamageAbility : public UWAV_GameplayAbility
 {
 	GENERATED_BODY()
 

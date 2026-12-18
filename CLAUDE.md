@@ -31,9 +31,9 @@ Roguelike de oleadas en **Unreal Engine 5.9** (migrado desde 5.6). Personaje jug
 | Habilidad | Implementación | Estado |
 |---|---|---|
 | `GA_BasicAttack` (combo) | `FlipFlop` que alterna `Primary_Attack_B_Montage` / `Primary_Attack_C_Montage` | Funciona; solo 2 golpes alternados, sin ventana de combo real, **sin daño** |
-| `GA_SpecialAttack` (proyectil de hielo) | `Primary_Attack_A_Montage` → notify `AN_SpawnIceChunk` → spawnea `BP_WAV_IceChunk` (hijo de `AWAV_Projectile`, malla `SM_Ice_Chunk`) en un socket | Sale disparado, **no aplica daño** |
-| `GA_Dodge` | `AM_Dodge` + `ApplyRootMotionConstantForce` en la última dirección de input | Hecho |
-| `GA_Definitive` | Solo `PrintString "Hello"` | Placeholder |
+| `GA_SpecialAttack` (proyectil de hielo) | `Primary_Attack_A_Montage` → notify `AN_SpawnIceChunk` → spawnea `BP_WAV_IceChunk` (hijo de `AWAV_Projectile`, malla `SM_Ice_Chunk`) en un socket | Hecho (daño desde la fase 1), cooldown 3 s |
+| `GA_Dodge` | `AM_Dodge` + `ApplyRootMotionConstantForce` en la última dirección de input | Hecho, cooldown 1 s |
+| `GA_Definitive` (explosión de hielo) | `UWAV_AreaBurstAbility` + `AM_Aurora_Definitive` (fase 4) | Hecho, cooldown 20 s |
 
 ## Plan v1 (rama `feature/v1`) — una sesión por fase
 
@@ -64,7 +64,14 @@ Reparto: sistemas en C++, contenido en Blueprints (editados por MCP). Probar en 
   - `UWAV_UpgradeDataAsset` → `Content/Waves/Data/Upgrades/DA_Upgrades` (asignado al componente en `BP_WAV_PlayerState`): nombre, descripción, icono opcional, GE infinito, `MaxPicks`, `bEnabled`. GEs en `Content/Waves/AbilitySystem/Effects/Upgrades/`: `GE_Upgrade_Damage` (AttackPower +0,15), `GE_Upgrade_MaxHealth` (+20), `GE_Upgrade_MoveSpeed` (+0,1), `GE_Upgrade_Cooldown` (CooldownReduction +0,08, **desactivada** hasta la fase 4). Con solo 3 activas, siempre salen las 3.
   - UI provisional: el componente escribe las opciones en pantalla (`bPrintChoicesOnScreen`) y se elige por consola con `WavesChooseUpgrade <índice>`; `WavesGiveXP <cantidad>` para pruebas (ambos en `AWAV_PlayerController`).
   - Python: `unreal.AbilitySystemBlueprintLibrary` no existe; leer atributos con `unreal.find_object(player_state, 'AttributeSet').get_editor_property('level').get_editor_property('current_value')`. `is_alive` de los personajes es la propiedad bool, no una función.
-- [ ] **4. Definitiva y cooldowns** — `GA_Definitive`: montaje ulti de Aurora, en el notify overlap esfera → `GE_Damage` + `GE_Slow` (tag que reduce MaxWalkSpeed). Cooldown GEs para especial, definitiva y esquive.
+- [x] **4. Definitiva y cooldowns** (probado en PIE 2026-12-18: definitiva −40 de vida y ralentiza al Mutante a 3 m, no al de 22 m; las tres habilidades no se repiten durante el cooldown y sí después; "Concentración" deja esquive 0,92 s y especial 2,76 s)
+  - `UWAV_GameplayAbility` (`Source/Waves/*/AbilitySystem/Abilities/`): base de todas las habilidades (padre de `UWAV_DamageAbility`, `GA_SpecialAttack`, `GA_Dodge`). Hace `CommitAbility` sola al activarse (`bCommitOnActivate`; los grafos BP no necesitan nodo Commit). Cooldown: `CooldownDuration` (s) × (1 − `CooldownReduction` del dueño, máx. 0,95) con `CooldownEffectClass` = `UWAV_CooldownEffect` (GE C++ con duración SetByCaller `WavesTags.Data.Cooldown`) y `CooldownTags` añadidos como tags concedidos dinámicos. **No usar `CooldownGameplayEffectClass`**: el compilador de BP de 5.9 da error si ese GE no concede tags estáticos.
+  - Valores: `GA_SpecialAttack` 3 s (`WavesTags.Cooldown.SpecialAttack`), `GA_Dodge` 1 s (`.Dodge`), `GA_Definitive` 20 s (`.Definitive`). La mejora `GE_Upgrade_Cooldown` ("Concentración", −8 %) ya está activa en `DA_Upgrades`.
+  - HUD: `UWAV_BlueprintLibrary::GetAbilityCooldown(Actor, AbilityTag, TimeRemaining, CooldownDuration)` (por tag de habilidad, p. ej. `WavesTags.WavesAbilities.Dodge`) y `GetCooldownRemainingForTags`. En Python devuelven `None` cuando la habilidad está lista.
+  - Definitiva: `UWAV_AreaBurstAbility` (padre de `GA_Definitive`, `BaseDamage` 40, `Radius` 600, `SlowEffect` = `GE_Slow`, `bDrawDebug`). Escucha `WavesTags.Events.AreaBurst`, que envía el notify C++ `UAN_SendGameplayEvent` a 0,45 s de `Content/Waves/Animations/Player/AM_Aurora_Definitive` (animación `Cast` de Paragon, slot `UpperBody`), y hace un overlap de esfera (Pawn) → `ApplyDamage` + `ApplySlow` a cada hostil vivo. Evento BP `OnBurst(Center, HitActors)` para FX.
+  - Slow: `UWAV_SlowEffect` → `Content/Waves/AbilitySystem/Effects/GE_Slow`: 3 s, `MoveSpeedMultiplier` × 0,5 (MultiplyAdditive), 1 stack que refresca duración. `UWAV_BlueprintLibrary::ApplySlow(Source, Target, SlowEffect)` además concede `WavesTags.Status.Slowed`. Medido: Mutante 600 → 300 cm/s y vuelve a 600 al expirar.
+  - `GA_Dodge` ahora termina la habilidad al acabar `AM_Dodge` (antes nunca llamaba a `EndAbility`).
+  - PIE por MCP: dos Mutantes matan a Aurora (100 de vida) en ~15 s; para probar con calma, aplicar `GE_Upgrade_MaxHealth` muchas veces con `asc.apply_gameplay_effect_to_self(ge, 1.0, asc.make_effect_context())` justo tras `StartPIE`. Al subir de nivel el juego se pausa (tiempo congelado) hasta `choose_upgrade(i)` del `WAV_ProgressionComponent`. Bools de structs en Python sin la `b` (`enabled`).
 - [ ] **5. UI (CommonUI)** — HUD (vida, XP/nivel, oleada, enemigos restantes, cooldowns; completar `WAV_AttributeWidget`), pantalla de mejora, Game Over, menú principal (Press Any Key → Jugar/Salir), barras de vida de enemigos (opcional).
 - [ ] **6. Pulido** — feedback de golpe (FX, camera shake, hitstop), balance de las 10 primeras oleadas, build empaquetado.
 

@@ -9,6 +9,7 @@
 #include "AbilitySystem/AttributeSet/WAV_PlayerAttributeSet.h"
 #include "AbilitySystem/Effects/WAV_DamageEffect.h"
 #include "AbilitySystem/Effects/WAV_ExperienceEffect.h"
+#include "AbilitySystem/Effects/WAV_SlowEffect.h"
 #include "Character/BaseCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Utils/GameplayTags.h"
@@ -84,6 +85,71 @@ bool UWAV_BlueprintLibrary::GrantExperience(AActor* Recipient, float Amount)
 	Spec.Data->SetSetByCallerMagnitude(WavesTags::Data::Experience, Amount);
 	ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 	return true;
+}
+
+bool UWAV_BlueprintLibrary::ApplySlow(AActor* Source, AActor* Target, TSubclassOf<UGameplayEffect> SlowEffect)
+{
+	if (!AreHostile(Source, Target)) return false;
+
+	const ABaseCharacter* TargetCharacter = Cast<ABaseCharacter>(Target);
+	if (TargetCharacter && !TargetCharacter->IsAlive()) return false;
+
+	UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Target);
+	if (!TargetASC) return false;
+
+	UAbilitySystemComponent* SourceASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Source);
+	UAbilitySystemComponent* ApplyingASC = SourceASC ? SourceASC : TargetASC;
+
+	FGameplayEffectContextHandle Context = ApplyingASC->MakeEffectContext();
+	Context.AddInstigator(Source, Source);
+
+	const TSubclassOf<UGameplayEffect> EffectClass = SlowEffect ? SlowEffect : TSubclassOf<UGameplayEffect>(UWAV_SlowEffect::StaticClass());
+	const FGameplayEffectSpecHandle Spec = ApplyingASC->MakeOutgoingSpec(EffectClass, 1.f, Context);
+	if (!Spec.IsValid()) return false;
+
+	Spec.Data->DynamicGrantedTags.AddTag(WavesTags::Status::Slowed);
+	return ApplyingASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC).WasSuccessfullyApplied();
+}
+
+bool UWAV_BlueprintLibrary::GetAbilityCooldown(const AActor* Actor, FGameplayTag AbilityTag, float& TimeRemaining, float& CooldownDuration)
+{
+	TimeRemaining = 0.f;
+	CooldownDuration = 0.f;
+
+	const UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(const_cast<AActor*>(Actor));
+	if (!ASC || !AbilityTag.IsValid()) return false;
+
+	for (const FGameplayAbilitySpec& AbilitySpec : ASC->GetActivatableAbilities())
+	{
+		if (!AbilitySpec.Ability || !AbilitySpec.Ability->GetAssetTags().HasTagExact(AbilityTag)) continue;
+
+		const FGameplayTagContainer* CooldownTags = AbilitySpec.Ability->GetCooldownTags();
+		if (CooldownTags && !CooldownTags->IsEmpty())
+		{
+			return GetCooldownRemainingForTags(Actor, *CooldownTags, TimeRemaining, CooldownDuration);
+		}
+	}
+	return false;
+}
+
+bool UWAV_BlueprintLibrary::GetCooldownRemainingForTags(const AActor* Actor, const FGameplayTagContainer& CooldownTags, float& TimeRemaining, float& CooldownDuration)
+{
+	TimeRemaining = 0.f;
+	CooldownDuration = 0.f;
+
+	const UAbilitySystemComponent* ASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(const_cast<AActor*>(Actor));
+	if (!ASC || CooldownTags.IsEmpty()) return false;
+
+	const FGameplayEffectQuery Query = FGameplayEffectQuery::MakeQuery_MatchAnyOwningTags(CooldownTags);
+	for (const TPair<float, float>& RemainingAndDuration : ASC->GetActiveEffectsTimeRemainingAndDuration(Query))
+	{
+		if (RemainingAndDuration.Key > TimeRemaining)
+		{
+			TimeRemaining = RemainingAndDuration.Key;
+			CooldownDuration = RemainingAndDuration.Value;
+		}
+	}
+	return TimeRemaining > 0.f;
 }
 
 Waves_EHitDirection UWAV_BlueprintLibrary::GetHitDirection(const FVector& TargetForward, const FVector& ToInstigator)
