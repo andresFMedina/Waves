@@ -14,7 +14,7 @@ Roguelike de oleadas en **Unreal Engine 5.9** (migrado desde 5.6). Personaje jug
 - Plugins `ModelContextProtocol` y `AllToolsets` activados en `Waves.uproject`.
 - Arranque automático en `Config/DefaultEditorPerProjectUserSettings.ini` (sección `[/Script/ModelContextProtocol.ModelContextProtocolSettings]`; en 5.9 ya no es `ModelContextProtocolEngine`).
 - `.mcp.json` en la raíz → `http://127.0.0.1:8000/mcp` (servidor `unreal-mcp`).
-- Usar la skill `unreal-mcp`: meta-herramientas `list_toolsets`, `describe_toolsets`, `describe_tools`, `call_tool`. Toolsets útiles: `BlueprintToolsets.BlueprintToolset` (GetGraph, CompileBlueprint…), `GASToolsets.GameplayAbilityToolset`, `Engine.LogSubsystem` (GetLogEntries), `EditorToolset.AssetToolset`.
+- Ver "Chuleta MCP" abajo antes de llamar herramientas.
 - Los 9 Blueprints de habilidades/enemigos compilan limpios en 5.9.
 
 ## Código C++ (`Source/Waves`)
@@ -24,7 +24,7 @@ Roguelike de oleadas en **Unreal Engine 5.9** (migrado desde 5.6). Personaje jug
 - `WAV_SearchForTarget`: IA enemiga en GAS (busca al jugador por tag `Player`, se acerca con `AITask_MoveTo`, ataca con `WavesTags.WavesAbilities.Enemy.Attack`).
 - `WAV_Projectile`: actor base con `ProjectileMovementComponent` (sin colisión ni daño en C++).
 - Atributos: `WAV_BaseAttributeSet` (Health, MaxHealth), `WAV_PlayerAttributeSet` (+ CurrentExperience, ExperienceForNextLevel, Money).
-- Frontend UI con **CommonUI** (sin commitear): `FrontendUISubsystem`, `Widget_PrimaryLayout` (stacks por tag `Frontend.WidgetStack.*`), `WAV_AsyncAction_PushSoftWidget`, `FrontendDeveloperSettings` (mapa `Frontend.Widget.*` → widget). Mapa inicial: `MainMenuMap` con pantalla "Press Any Key".
+- Frontend UI con **CommonUI**: `FrontendUISubsystem`, `Widget_PrimaryLayout` (stacks por tag `Frontend.WidgetStack.*`), `WAV_AsyncAction_PushSoftWidget`, `FrontendDeveloperSettings` (mapa `Frontend.Widget.*` → widget). Mapa inicial: `MainMenuMap` con pantalla "Press Any Key".
 
 ## Habilidades del jugador (Blueprints en `Content/Waves/AbilitySystem/Abilities/Player`)
 
@@ -35,15 +35,38 @@ Roguelike de oleadas en **Unreal Engine 5.9** (migrado desde 5.6). Personaje jug
 | `GA_Dodge` | `AM_Dodge` + `ApplyRootMotionConstantForce` en la última dirección de input | Hecho |
 | `GA_Definitive` | Solo `PrintString "Hello"` | Placeholder |
 
-## Pendiente / siguiente paso
+## Plan v1 (rama `feature/v1`) — una sesión por fase
 
-1. **Daño**: no existe ningún GameplayEffect de daño (`GE_Damage`). Aplicarlo al golpear con el combo y al impactar el hielo (overlap de `BP_WAV_IceChunk`).
-2. **Muerte**: `TODO` en `WAV_BaseAttributeSet::PostGameplayEffectExecute` (enviar evento de muerte); `HandleDeath` solo pone `bIsAlive = false`.
-3. Combo real (ventana de input / secciones de montaje) si se quiere más de 2 golpes.
-4. Habilidad definitiva, `WAV_AttributeWidget` (bind incompleto), menú frontend.
-5. `GE_PlayerInitAttributes` tiene 3 modificadores rotos (CurrentExperience, ExperienceForNextLevel, Money → "null modifier attribute"). `BP_WAV_IceChunk` no se destruye nunca.
+Decisiones del usuario: oleadas **infinitas** que escalan; XP → subir de nivel eligiendo **1 de 3 mejoras** (dinero fuera de v1); definitiva = **explosión de hielo** en área (daño + ralentizar); al morir **Game Over** (oleada alcanzada, Reintentar / Menú).
+Reparto: sistemas en C++, contenido en Blueprints (editados por MCP). Probar en PIE solo al final de cada fase, luego commit (código + `Content/Waves`) y marcar la fase aquí.
 
-## Versionado y backups
+- [x] **0. Preparar** — fin de `GA_SpecialAttack`; giro de enemigos en C++ (`AWAV_Enemy::RotateToTarget_Implementation`, `RotateToTargetDuration`); `GetAttributeSet()` en enemigo y jugador; Content/Waves en LFS.
+- [ ] **1. Daño y muerte**
+  - Atributos `IncomingDamage` (meta → resta Health, clamp 0..MaxHealth) y `AttackPower` en `WAV_BaseAttributeSet`.
+  - `GE_Damage` instantáneo con SetByCaller (`Data.Damage`); helper en `WAV_BlueprintLibrary` para aplicarlo escalado por `AttackPower`.
+  - `ANS_MeleeTrace` (AnimNotifyState C++): sweep desde sockets del arma, envía evento de golpe una vez por actor; las habilidades (Aurora, `GA_DragonAttack`, `GA_MutantAttack`) esperan el evento y aplican daño.
+  - `AWAV_Projectile`: colisión esfera + spec de daño (ExposeOnSpawn) al solapar enemigo, luego destruir; `InitialLifeSpan`.
+  - Bandos por tags `Player` / `Enemy` (no dañar al propio bando).
+  - Muerte: completar `TODO` de `PostGameplayEffectExecute` (evento `Events.Death`); `HandleDeath` desactiva colisión/movimiento, cancela habilidades, montaje de muerte; enemigo se destruye tras unos segundos. Jugador también se suscribe a `OnHealthChanged`.
+  - Hit react en enemigos (tag `WavesTags.Events.Enemy.HitReact` ya existe).
+  - Arreglar `GE_PlayerInitAttributes` (3 modificadores rotos: CurrentExperience, ExperienceForNextLevel, Money).
+  - Se puede partir en 1a (C++) y 1b (Blueprints + PIE).
+- [ ] **2. Oleadas** — `AWAV_GameMode` (padre de `BP_WAV_GameMode`, hoy vacío): pausa → spawn → oleada superada al morir todos. `AWAV_EnemySpawnPoint` en el mapa. DataAsset: enemigos con peso/oleada mínima + curvas de cantidad y nivel (nivel → `InitAttributesEffect` a ese level). Delegados OnWaveStarted / OnWaveCleared / OnEnemiesRemainingChanged.
+- [ ] **3. Progresión** — enemigo da XP al morir (GE SetByCaller); atributo `Level`; subir de nivel → pausa + elegir 1 de 3 mejoras aleatorias (DataAsset de GEs infinitos: daño, vida máx., cooldown, velocidad).
+- [ ] **4. Definitiva y cooldowns** — `GA_Definitive`: montaje ulti de Aurora, en el notify overlap esfera → `GE_Damage` + `GE_Slow` (tag que reduce MaxWalkSpeed). Cooldown GEs para especial, definitiva y esquive.
+- [ ] **5. UI (CommonUI)** — HUD (vida, XP/nivel, oleada, enemigos restantes, cooldowns; completar `WAV_AttributeWidget`), pantalla de mejora, Game Over, menú principal (Press Any Key → Jugar/Salir), barras de vida de enemigos (opcional).
+- [ ] **6. Pulido** — feedback de golpe (FX, camera shake, hitstop), balance de las 10 primeras oleadas, build empaquetado.
 
-- Solo **`Content/Waves`** está en git, vía **Git LFS** (`.gitattributes`). El resto de `Content/` (paquetes de Fab: ParagonAurora, FourEvilDragonsPBR, Mutant) sigue ignorado. Guardar los assets en el editor antes de commitear.
-- Plan de la v1 por fases en la rama `feature/v1` (fase 0 hecha: fin de `GA_SpecialAttack`, giro de enemigos en C++ `AWAV_Enemy::RotateToTarget_Implementation`, `GetAttributeSet()` en enemigo y jugador).
+Notas: `Aurora_AnimBlueprint` da "Divide by zero" en PIE (preexistente, menor). Mapa de pruebas: `/Game/Waves/Maps/Main` (1 Dragón, 1 Mutante, PlayerStart, NavMesh). Hay un `Main.umap` duplicado en `Content/Waves/`.
+
+## Chuleta MCP (`unreal-mcp`, editor abierto)
+
+- `call_tool(toolset_name="<Toolset>", tool_name="<Tool>", arguments={...})` — el toolset va **separado**, no `"Toolset.Tool"` solo. Las llamadas son asíncronas: esperar la notificación.
+- Leer/editar Blueprints: `BlueprintToolsets.BlueprintDslToolset` → `Read {assetPath:"/Game/...X.X"}` (devuelve `dsl` + `revision`), `Edit {assetPath, revision, edits:[{oldString,newString}]}`, `Schema {assetPath, nodeType}`, `Docs {}` (gramática; leer antes del primer Write). En el DSL `(:\`OnCompleted\` _)` = esa salida conecta con la siguiente sentencia.
+- Python: `editor_toolset.toolsets.python_scripting.PythonScriptingTools` → `execute_python {script:{language:"Python", content:"..."}}`; la última expresión es el resultado; admite `await call_tool('Toolset.Tool', **args)` y `await asyncio.sleep()`.
+  - Compilar/guardar: `unreal.BlueprintEditorLibrary.compile_blueprint(bp)`, `unreal.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)`, guardar todo: `unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)`.
+  - Cargar mapa: `unreal.EditorLoadingAndSavingUtils.load_map('/Game/Waves/Maps/Main.Main')`. Mundo PIE: `unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_game_world()`.
+  - Clase padre de un BP: asset registry tag `ParentClass`.
+- PIE: `EditorToolset.EditorAppToolset.StartPIE {options:{warmupSeconds:2}}` / `StopPIE {}`. Input: `InputToolset.InputToolset.ApplyInput {request:{entries:[{action:<IA asset>, value:{x:1,y:0,z:0}}], durationSeconds:0.1}}` (IA en `/Game/Waves/Input/...`).
+- Log: `Engine.LogSubsystem.GetLogEntries {pattern:"(Error|Warning)", maxEntries:40, maxCharsPerEntry:300}`.
+- Cambios en cabeceras C++ (UCLASS/UPROPERTY/UFUNCTION): guardar todo, pedir al usuario cerrar el editor, compilar con `Build.bat`, reabrir con `Start-Process UnrealEditor.exe "<uproject>"` y esperar al puerto 8000. Solo cambios en .cpp → Live Coding (`LiveCodingToolset`).
