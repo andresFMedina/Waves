@@ -45,5 +45,5 @@ Roguelike de oleadas en **Unreal Engine 5.9** (migrado desde 5.6). Personaje jug
 
 ## Versionado y backups
 
-- **`Content/` está en `.gitignore`**: los Blueprints/assets NO están en git. Antes de editar assets por MCP, copiar `Content/Waves` a `Saved/ContentBackups/<fecha>_<fase>/`.
+- Solo **`Content/Waves`** está en git, vía **Git LFS** (`.gitattributes`). El resto de `Content/` (paquetes de Fab: ParagonAurora, FourEvilDragonsPBR, Mutant) sigue ignorado. Guardar los assets en el editor antes de commitear.
 - Plan de la v1 por fases en la rama `feature/v1` (fase 0 hecha: fin de `GA_SpecialAttack`, giro de enemigos en C++ `AWAV_Enemy::RotateToTarget_Implementation`, `GetAttributeSet()` en enemigo y jugador).
