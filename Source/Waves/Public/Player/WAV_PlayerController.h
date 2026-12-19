@@ -15,6 +15,16 @@ UCLASS()
 class WAVES_API AWAV_PlayerController : public APlayerController
 {
 	GENERATED_BODY()
+
+public:
+	/** Console: chooses the level-up upgrade at Index (0-based) of the current choices. Provisional until the UI. */
+	UFUNCTION(Exec, Category = "Waves|Progression")
+	void WavesChooseUpgrade(int32 Index);
+
+	/** Console (testing): grants Amount experience to the possessed pawn. */
+	UFUNCTION(Exec, Category = "Waves|Progression")
+	void WavesGiveXP(float Amount);
+
 protected:
 	virtual void SetupInputComponent() override;
 
@@ -40,6 +50,9 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "Waves|Abiities")
 	TObjectPtr<UInputAction> DefinitiveAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Waves|Abiities")
+	TObjectPtr<UInputAction> DodgeAction;
+
 
 	void Jump();
 	void Move(const FInputActionValue& Value);
@@ -47,6 +60,7 @@ private:
 	void BasicAttack();
 	void SpecialAttack();
 	void DefinitiveAttack();
+	void Dodge();
 	void ActivateAbility(const FGameplayTag& AbilityTag) const;
 	
 };

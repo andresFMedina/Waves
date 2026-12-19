@@ -3,7 +3,8 @@ DerivedDataCache
 Intermediate
 Saved
 Build
-Content
+/Content/*
+!/Content/Waves/
 Plugins
 
 .idea
@@ -18,3 +19,8 @@ Plugins
 *.suo
 *.xcodeproj
 *.xcworkspace
+*.slnx
+*.DotSettings.user
+
+# Packaged builds (RunUAT BuildCookRun -archivedirectory)
+Builds

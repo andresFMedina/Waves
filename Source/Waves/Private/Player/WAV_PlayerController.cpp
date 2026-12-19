@@ -7,7 +7,10 @@
 #include "GameFramework/Character.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "Character/BaseCharacter.h"
+#include "Progression/WAV_ProgressionComponent.h"
 #include "Utils/GameplayTags.h"
+#include "Utils/WAV_BlueprintLibrary.h"
 
 void AWAV_PlayerController::SetupInputComponent()
 {
@@ -28,7 +31,22 @@ void AWAV_PlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(BasicAttackAction, ETriggerEvent::Triggered, this, &ThisClass::BasicAttack);
 		EnhancedInputComponent->BindAction(SpecialAttackAction, ETriggerEvent::Triggered, this, &ThisClass::SpecialAttack);
 		EnhancedInputComponent->BindAction(DefinitiveAction, ETriggerEvent::Triggered, this, &ThisClass::DefinitiveAttack);
+		EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Triggered, this, &ThisClass::Dodge);
+		
 	}
+}
+
+void AWAV_PlayerController::WavesChooseUpgrade(int32 Index)
+{
+	if (UWAV_ProgressionComponent* Progression = UWAV_ProgressionComponent::FindProgressionComponent(this))
+	{
+		Progression->ChooseUpgrade(Index);
+	}
+}
+
+void AWAV_PlayerController::WavesGiveXP(float Amount)
+{
+	UWAV_BlueprintLibrary::GrantExperience(GetPawn(), Amount);
 }
 
 void AWAV_PlayerController::Jump()
@@ -76,8 +94,16 @@ void AWAV_PlayerController::DefinitiveAttack()
 	ActivateAbility(WavesTags::WavesAbilities::Definitive);
 }
 
+void AWAV_PlayerController::Dodge()
+{
+	ActivateAbility(WavesTags::WavesAbilities::Dodge);
+}
+
 void AWAV_PlayerController::ActivateAbility(const FGameplayTag& AbilityTag) const
 {
+	const ABaseCharacter* BaseCharacter = Cast<ABaseCharacter>(GetPawn());
+	if (BaseCharacter && !BaseCharacter->IsAlive()) return;
+
 	const auto AbilitySystemComponent = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(GetPawn());
 	if (!AbilitySystemComponent) return;
 
