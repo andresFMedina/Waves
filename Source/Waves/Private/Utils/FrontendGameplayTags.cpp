@@ -18,6 +18,9 @@ namespace FrontendGameplayTags
 	{
 		UE_DEFINE_GAMEPLAY_TAG(Frontend_Widget_PressAnyKeyScreen, "Frontend.Widget.PressAnyKey")
 		UE_DEFINE_GAMEPLAY_TAG(Frontend_Widget_MainMenu, "Frontend.Widget.MainMenu")
+		UE_DEFINE_GAMEPLAY_TAG(Frontend_Widget_PlayerHUD, "Frontend.Widget.PlayerHUD")
+		UE_DEFINE_GAMEPLAY_TAG(Frontend_Widget_UpgradeSelection, "Frontend.Widget.UpgradeSelection")
+		UE_DEFINE_GAMEPLAY_TAG(Frontend_Widget_GameOver, "Frontend.Widget.GameOver")
 	}
 	
 }

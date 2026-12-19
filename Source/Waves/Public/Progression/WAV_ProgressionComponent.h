@@ -84,9 +84,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waves|Progression")
 	bool bPauseWhileChoosing = true;
 
-	/** Development aid until the level-up screen exists: lists the choices on screen. */
+	/** Debug aid: also lists the choices as on-screen messages (the level-up screen is UWAV_Widget_UpgradeSelection). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waves|Progression|Debug")
-	bool bPrintChoicesOnScreen = true;
+	bool bPrintChoicesOnScreen = false;
 
 private:
 	UAbilitySystemComponent* GetAbilitySystemComponent() const;

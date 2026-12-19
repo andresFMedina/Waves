@@ -18,6 +18,8 @@ class WAVES_API UWidget_PrimaryLayout : public UCommonUserWidget
 	GENERATED_BODY()
 public:
 	UCommonActivatableWidgetContainerBase* FindWidgetStackByTag(const FGameplayTag& InTag);
+
+	bool HasWidgetStack(const FGameplayTag& InTag) const { return RegisteredWidgetStackMap.Contains(InTag); }
 protected:
 	UFUNCTION(BlueprintCallable)
 	void RegisterWidgetStack(UPARAM(meta = (Categories = "Frontend.WidgetStack"))FGameplayTag InStackTag, UCommonActivatableWidgetContainerBase* InStack);

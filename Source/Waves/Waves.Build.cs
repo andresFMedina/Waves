@@ -24,6 +24,6 @@ public class Waves : ModuleRules
 			"CommonInput"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule", "Slate", "SlateCore" });
 	}
 }

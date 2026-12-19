@@ -7,7 +7,7 @@
 #include "UI/Widgets/Widget_PrimaryLayout.h"
 #include "Widgets/CommonActivatableWidgetContainer.h"
 
-#include "Utils/FrontendDebugHelper.h"
+#include "DeveloperSettings/FrontendDeveloperSettings.h"
 
 UFrontendUISubsystem* UFrontendUISubsystem::Get(const UObject* WorldContextObject)
 {
@@ -37,7 +37,47 @@ void UFrontendUISubsystem::RegisterCreatedPrimaryLayoutWidget(UWidget_PrimaryLay
 {
 	check(InCreatedWidget);
 	CreatedPrimaryLayout = InCreatedWidget;
-	Debug::Print((TEXT("WidgetRegistered in subsystem")));
+	UE_LOG(LogTemp, Verbose, TEXT("Frontend: primary layout %s registered"), *GetNameSafe(InCreatedWidget));
+}
+
+void UFrontendUISubsystem::PushWidgetByTagAsync(APlayerController* OwningPlayer, const FGameplayTag& InWidgetTag,
+	const FGameplayTag& InStackTag, TFunction<void(UWAV_Widget_ActivatableBase*)> OnPushed)
+{
+	const UFrontendDeveloperSettings* Settings = GetDefault<UFrontendDeveloperSettings>();
+	const TSoftClassPtr<UWAV_Widget_ActivatableBase>* SoftClass = Settings->FrontendWidgetMap.Find(InWidgetTag);
+	if (!SoftClass || SoftClass->IsNull())
+	{
+		UE_LOG(LogTemp, Error, TEXT("Frontend: no widget mapped to %s in Frontend Settings"), *InWidgetTag.ToString());
+		return;
+	}
+	if (!CreatedPrimaryLayout || !CreatedPrimaryLayout->HasWidgetStack(InStackTag))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Frontend: cannot push %s, stack %s is not registered"), *InWidgetTag.ToString(), *InStackTag.ToString());
+		return;
+	}
+
+	TWeakObjectPtr<APlayerController> WeakPlayer(OwningPlayer);
+	PushSoftWidgetToStackAsync(InStackTag, *SoftClass,
+		[WeakPlayer, OnPushed](EAsyncPushWidgetState State, UWAV_Widget_ActivatableBase* Widget)
+		{
+			if (!Widget) return;
+			if (State == EAsyncPushWidgetState::OnCreatedBeforePush)
+			{
+				if (APlayerController* PC = WeakPlayer.Get())
+				{
+					Widget->SetOwningPlayer(PC);
+				}
+				return;
+			}
+			if (UWidget* FocusTarget = Widget->GetDesiredFocusTarget())
+			{
+				FocusTarget->SetFocus();
+			}
+			if (OnPushed)
+			{
+				OnPushed(Widget);
+			}
+		});
 }
 
 void UFrontendUISubsystem::PushSoftWidgetToStackAsync(const FGameplayTag& InWidgetStackTag,

@@ -35,6 +35,15 @@ public:
 
 	void PushSoftWidgetToStackAsync(const FGameplayTag& InWidgetStackTag, TSoftClassPtr<UWAV_Widget_ActivatableBase> InSoftWidgetClass, TFunction<void(EAsyncPushWidgetState, UWAV_Widget_ActivatableBase*)> AsyncPushStateCallback);
 
+	/**
+	 * Loads the widget mapped to InWidgetTag (Frontend Settings), pushes it onto InStackTag owned by OwningPlayer and
+	 * focuses its desired focus target. OnPushed runs after the push. Logs an error if the tag or the stack is unknown.
+	 */
+	void PushWidgetByTagAsync(APlayerController* OwningPlayer, const FGameplayTag& InWidgetTag, const FGameplayTag& InStackTag,
+		TFunction<void(UWAV_Widget_ActivatableBase*)> OnPushed = nullptr);
+
+	bool HasPrimaryLayout() const { return CreatedPrimaryLayout != nullptr; }
+
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UWidget_PrimaryLayout> CreatedPrimaryLayout;

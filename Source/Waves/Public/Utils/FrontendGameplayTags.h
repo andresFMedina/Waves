@@ -19,6 +19,9 @@ namespace FrontendGameplayTags
 	{
 		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Frontend_Widget_PressAnyKeyScreen)
 		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Frontend_Widget_MainMenu)
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Frontend_Widget_PlayerHUD)
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Frontend_Widget_UpgradeSelection)
+		WAVES_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Frontend_Widget_GameOver)
 	}
 	
 }
