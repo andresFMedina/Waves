@@ -82,7 +82,7 @@
 		},
 		{
 			"Name": "ChaosCloth",
-			"Enabled": false
+			"Enabled": true
 		},
 		{
 			"Name": "GooglePAD",
