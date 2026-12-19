@@ -7,6 +7,8 @@
 #include "WAV_Enemy.generated.h"
 
 class UAttributeSet;
+class UWidgetComponent;
+class UWAV_AttributeWidget;
 
 UCLASS()
 class WAVES_API AWAV_Enemy : public ABaseCharacter
@@ -51,12 +53,32 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Waves|Experience")
 	float GetExperienceReward() const;
 
+	/** Also reveals the health bar (when bHideHealthBarUntilDamaged). */
+	virtual void PlayHitFeedback(AActor* DamageSource, float Damage) override;
+
 protected:
+	/** Screen-space bar above the head, showing HealthBarWidgetClass bound to this enemy. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Waves|UI")
+	TObjectPtr<UWidgetComponent> HealthBarComponent;
+
+	/** Attribute widget (Health / MaxHealth) shown by HealthBarComponent. Empty = no health bar. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|UI")
+	TSubclassOf<UWAV_AttributeWidget> HealthBarWidgetClass;
+
+	/** Height of the bar above the top of the capsule, in cm. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|UI")
+	float HealthBarHeightOffset = 30.f;
+
+	/** Keeps the bar hidden until the first hit, so full-health enemies don't clutter the screen. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|UI")
+	bool bHideHealthBarUntilDamaged = true;
 
 	virtual void BeginPlay() override;
 	virtual void HandleDeath() override;
 
 private:
+	/** Positions the bar above the capsule, creates HealthBarWidgetClass and binds it to this enemy. */
+	void InitHealthBar();
 	void StepRotateToTarget();
 
 	FTimerHandle RotateTimerHandle;

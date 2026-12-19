@@ -21,3 +21,6 @@ Plugins
 *.xcworkspace
 *.slnx
 *.DotSettings.user
+
+# Packaged builds (RunUAT BuildCookRun -archivedirectory)
+Builds

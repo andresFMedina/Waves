@@ -28,7 +28,13 @@ void UWAV_AttributeWidget::NativeDestruct()
 	{
 		World->GetTimerManager().ClearTimer(RetryBindTimerHandle);
 	}
-	Unbind();
+	// Hand-bound widgets (enemy health bars) are destructed/constructed again when their widget component is
+	// hidden and shown, and nobody would bind them again: keep their subscription (the delegate is weak).
+	// Widgets bound to the owning player rebind themselves in NativeConstruct.
+	if (bBindToOwningPlayer)
+	{
+		Unbind();
+	}
 	Super::NativeDestruct();
 }
 

@@ -7,6 +7,9 @@
 #include "AbilitySystem/WAV_AbilitySystemComponent.h"
 #include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
 #include "AIController.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/WidgetComponent.h"
+#include "UI/WAV_AttributeWidget.h"
 #include "Kismet/GameplayStatics.h"
 #include "Utils/WAV_BlueprintLibrary.h"
 
@@ -18,6 +21,13 @@ AWAV_Enemy::AWAV_Enemy()
 
 	AbilitySystemComponent = CreateDefaultSubobject<UWAV_AbilitySystemComponent>("AbilitySystemComponent");
 	AttributeSet = CreateDefaultSubobject<UWAV_BaseAttributeSet>("AttributeSet");
+
+	HealthBarComponent = CreateDefaultSubobject<UWidgetComponent>("HealthBarComponent");
+	HealthBarComponent->SetupAttachment(GetRootComponent());
+	HealthBarComponent->SetWidgetSpace(EWidgetSpace::Screen);
+	HealthBarComponent->SetDrawSize(FVector2D(110.f, 12.f));
+	HealthBarComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	HealthBarComponent->SetGenerateOverlapEvents(false);
 
 	Tags.Add(WAVTags::Enemy);
 }
@@ -42,6 +52,8 @@ void AWAV_Enemy::BeginPlay()
 	GiveStartupAbilities();
 	InitializeAttributes();
 	BindAttributeCallbacks();
+
+	InitHealthBar();
 }
 
 void AWAV_Enemy::HandleDeath()
@@ -56,6 +68,11 @@ void AWAV_Enemy::HandleDeath()
 	}
 
 	Super::HandleDeath();
+
+	if (HealthBarComponent)
+	{
+		HealthBarComponent->SetVisibility(false);
+	}
 
 	SetLifeSpan(DeathLifeSpan);
 
@@ -106,3 +123,37 @@ void AWAV_Enemy::StepRotateToTarget()
 }
 
 
+
+void AWAV_Enemy::InitHealthBar()
+{
+	if (!HealthBarComponent) return;
+
+	if (!HealthBarWidgetClass)
+	{
+		HealthBarComponent->SetVisibility(false);
+		return;
+	}
+
+	const float HalfHeight = GetCapsuleComponent() ? GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 90.f;
+	HealthBarComponent->SetRelativeLocation(FVector(0.f, 0.f, HalfHeight + HealthBarHeightOffset));
+	HealthBarComponent->SetWidgetClass(HealthBarWidgetClass);
+	HealthBarComponent->InitWidget();
+
+	if (UWAV_AttributeWidget* HealthBar = Cast<UWAV_AttributeWidget>(HealthBarComponent->GetUserWidgetObject()))
+	{
+		HealthBar->bBindToOwningPlayer = false;
+		HealthBar->BindToActor(this);
+	}
+
+	HealthBarComponent->SetVisibility(!bHideHealthBarUntilDamaged);
+}
+
+void AWAV_Enemy::PlayHitFeedback(AActor* DamageSource, float Damage)
+{
+	Super::PlayHitFeedback(DamageSource, Damage);
+
+	if (HealthBarComponent && HealthBarWidgetClass && IsAlive())
+	{
+		HealthBarComponent->SetVisibility(true);
+	}
+}
