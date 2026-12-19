@@ -10,6 +10,8 @@
 #include "Components/CapsuleComponent.h"
 #include "GameplayEffectExtension.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "NiagaraFunctionLibrary.h"
 #include "Utils/GameplayTags.h"
 
 namespace WAVTags
@@ -194,4 +196,55 @@ void ABaseCharacter::RotateToTarget_Implementation(AActor* RotateTarget)
 	if (ToTarget.IsNearlyZero()) return;
 
 	SetActorRotation(FRotator(0.f, ToTarget.Rotation().Yaw, 0.f));
+}
+
+FVector ABaseCharacter::GetHitImpactLocation(const AActor* Source) const
+{
+	const UCapsuleComponent* Capsule = GetCapsuleComponent();
+	const float Radius = Capsule ? Capsule->GetScaledCapsuleRadius() : 40.f;
+	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 90.f;
+
+	FVector ToSource = Source ? (Source->GetActorLocation() - GetActorLocation()) : GetActorForwardVector();
+	ToSource.Z = 0.f;
+	ToSource = ToSource.GetSafeNormal(UE_SMALL_NUMBER, GetActorForwardVector());
+
+	return GetActorLocation() + ToSource * Radius * 0.8f + FVector(0.f, 0.f, HalfHeight * 0.3f);
+}
+
+void ABaseCharacter::PlayHitFeedback(AActor* DamageSource, float Damage)
+{
+	const FVector ImpactLocation = GetHitImpactLocation(DamageSource);
+
+	if (HitImpactFX)
+	{
+		FVector ToSource = DamageSource ? (DamageSource->GetActorLocation() - GetActorLocation()) : GetActorForwardVector();
+		ToSource.Z = 0.f;
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, HitImpactFX, ImpactLocation, ToSource.Rotation(), FVector(HitImpactFXScale));
+	}
+
+	USkeletalMeshComponent* MeshComponent = GetMesh();
+	if (HitFlashMaterial && HitFlashDuration > 0.f && MeshComponent)
+	{
+		if (!bHitFlashActive)
+		{
+			OverlayBeforeFlash = MeshComponent->GetOverlayMaterial();
+			MeshComponent->SetOverlayMaterial(HitFlashMaterial);
+			bHitFlashActive = true;
+		}
+		GetWorldTimerManager().SetTimer(HitFlashTimerHandle, this, &ThisClass::EndHitFlash, HitFlashDuration, false);
+	}
+
+	OnHitFeedback(DamageSource, Damage, ImpactLocation);
+}
+
+void ABaseCharacter::EndHitFlash()
+{
+	if (!bHitFlashActive) return;
+	bHitFlashActive = false;
+
+	if (USkeletalMeshComponent* MeshComponent = GetMesh())
+	{
+		MeshComponent->SetOverlayMaterial(OverlayBeforeFlash);
+	}
+	OverlayBeforeFlash = nullptr;
 }

@@ -19,6 +19,8 @@ class UAttributeSet;
 class UAbilitySystemComponent;
 class UGameplayAbility;
 class UGameplayEffect;
+class UMaterialInterface;
+class UNiagaraSystem;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FASCInitialized, UAbilitySystemComponent*, ASC, UAttributeSet*, AS);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FCharacterDied, ABaseCharacter*, DeadCharacter);
@@ -59,6 +61,17 @@ public:
 	/** Turns the character to face RotateTarget (yaw only). Base version snaps instantly; Blueprints may override. */
 	UFUNCTION(BlueprintNativeEvent, BlueprintCallable, Category = "Waves|Movement")
 	void RotateToTarget(AActor* RotateTarget);
+
+	/**
+	 * Hit feedback on the damaged character: spawns HitImpactFX facing DamageSource and flashes the mesh
+	 * with HitFlashMaterial (overlay). Called by UWAV_BlueprintLibrary::ApplyDamage, also on the killing hit.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Waves|HitFeedback")
+	virtual void PlayHitFeedback(AActor* DamageSource, float Damage);
+
+	/** Point on the capsule facing Source, around chest height. */
+	UFUNCTION(BlueprintPure, Category = "Waves|HitFeedback")
+	FVector GetHitImpactLocation(const AActor* Source) const;
 
 
 protected:
@@ -104,6 +117,24 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Waves|Death", meta = (ClampMin = "0.0"))
 	float HitReactCooldown = 0.4f;
 
+	/** Called after the built-in hit feedback (extra FX or sounds in Blueprints). */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Waves|HitFeedback")
+	void OnHitFeedback(AActor* DamageSource, float Damage, FVector ImpactLocation);
+
+	/** Niagara system spawned where the hit lands. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|HitFeedback")
+	TObjectPtr<UNiagaraSystem> HitImpactFX;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|HitFeedback", meta = (ClampMin = "0.0"))
+	float HitImpactFXScale = 1.f;
+
+	/** Overlay material shown on the mesh for HitFlashDuration seconds after each hit. Empty = no flash. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|HitFeedback")
+	TObjectPtr<UMaterialInterface> HitFlashMaterial;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|HitFeedback", meta = (ClampMin = "0.0"))
+	float HitFlashDuration = 0.12f;
+
 	/** Level of InitAttributesEffect (curve-scaled magnitudes). The wave game mode sets it on spawned enemies. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Waves|Attributes", meta = (ClampMin = "1.0"))
 	float CharacterLevel = 1.f;
@@ -124,4 +155,11 @@ private:
 	float BaseMaxWalkSpeed = 0.f;
 	float LastHitReactTime = -1000.f;
 	FTimerHandle DeathPoseTimerHandle;
+
+	void EndHitFlash();
+	FTimerHandle HitFlashTimerHandle;
+	/** Overlay material the mesh had before the flash started. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInterface> OverlayBeforeFlash;
+	bool bHitFlashActive = false;
 };

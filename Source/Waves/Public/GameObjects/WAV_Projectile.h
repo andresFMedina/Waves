@@ -8,6 +8,7 @@
 
 class UProjectileMovementComponent;
 class USphereComponent;
+class UNiagaraSystem;
 
 /**
  * Base projectile: a collision sphere moved by a ProjectileMovementComponent.
@@ -26,6 +27,13 @@ public:
 	/** Damage before the source's AttackPower multiplier. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Waves|Projectile", meta = (ExposeOnSpawn = "true", ClampMin = "0.0"))
 	float BaseDamage = 20.f;
+
+	/** Niagara system spawned where the projectile impacts (walls included), before OnImpact. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Projectile")
+	TObjectPtr<UNiagaraSystem> ImpactFX;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Projectile", meta = (ClampMin = "0.0"))
+	float ImpactFXScale = 1.f;
 
 	/** Actor credited with the damage: Instigator if set, otherwise Owner. */
 	UFUNCTION(BlueprintPure, Category = "Waves|Projectile")

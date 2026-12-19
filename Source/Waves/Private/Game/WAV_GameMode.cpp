@@ -3,7 +3,10 @@
 
 #include "Game/WAV_GameMode.h"
 
+#include "AbilitySystemComponent.h"
+#include "AbilitySystem/AttributeSet/WAV_BaseAttributeSet.h"
 #include "Character/WAV_Enemy.h"
+#include "GameFramework/PlayerController.h"
 #include "EngineUtils.h"
 #include "Game/WAV_EnemySpawnPoint.h"
 #include "Game/WAV_WaveDataAsset.h"
@@ -205,6 +208,29 @@ void AWAV_GameMode::CheckWaveCleared()
 
 	UE_LOG(LogWavesGameMode, Log, TEXT("Wave %d cleared."), CurrentWave);
 
+	HealPlayers(WaveClearHealFraction);
 	OnWaveCleared.Broadcast(CurrentWave);
 	StartIntermission(WaveData ? WaveData->TimeBetweenWaves : 0.f);
+}
+
+void AWAV_GameMode::HealPlayers(float Fraction) const
+{
+	if (Fraction <= 0.f) return;
+
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APlayerController* PC = It->Get();
+		ABaseCharacter* PlayerCharacter = PC ? Cast<ABaseCharacter>(PC->GetPawn()) : nullptr;
+		if (!PlayerCharacter || !PlayerCharacter->IsAlive()) continue;
+
+		UAbilitySystemComponent* ASC = PlayerCharacter->GetAbilitySystemComponent();
+		if (!ASC || !ASC->HasAttributeSetForAttribute(UWAV_BaseAttributeSet::GetMaxHealthAttribute())) continue;
+
+		// ApplyModToAttribute skips PostGameplayEffectExecute (and its clamp): never heal above MaxHealth.
+		const float MaxHealth = ASC->GetNumericAttribute(UWAV_BaseAttributeSet::GetMaxHealthAttribute());
+		const float Health = ASC->GetNumericAttribute(UWAV_BaseAttributeSet::GetHealthAttribute());
+		const float HealAmount = FMath::Min(MaxHealth * Fraction, MaxHealth - Health);
+		if (HealAmount <= 0.f) continue;
+		ASC->ApplyModToAttribute(UWAV_BaseAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, HealAmount);
+	}
 }

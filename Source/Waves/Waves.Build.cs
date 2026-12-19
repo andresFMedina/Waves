@@ -21,9 +21,10 @@ public class Waves : ModuleRules
 			"UMG",
 			"DeveloperSettings",
 			"CommonUI",
-			"CommonInput"
+			"CommonInput",
+			"EngineCameras"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule", "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "AIModule", "Slate", "SlateCore", "Niagara" });
 	}
 }

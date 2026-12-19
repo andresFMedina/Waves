@@ -5,6 +5,7 @@
 
 #include "Components/SphereComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
+#include "NiagaraFunctionLibrary.h"
 #include "Utils/WAV_BlueprintLibrary.h"
 
 
@@ -70,6 +71,10 @@ void AWAV_Projectile::OnSphereHit(UPrimitiveComponent* HitComponent, AActor* Oth
 void AWAV_Projectile::Impact(AActor* HitActor)
 {
 	bImpacted = true;
+	if (ImpactFX)
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, ImpactFX, GetActorLocation(), GetActorRotation(), FVector(ImpactFXScale));
+	}
 	OnImpact(HitActor, GetActorLocation());
 	Destroy();
 }

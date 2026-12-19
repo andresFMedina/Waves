@@ -78,7 +78,13 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Waves")
 	bool bAutoStartWaves = true;
 
+	/** Fraction of MaxHealth every living player recovers when a wave is cleared (0 = no heal). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|Waves", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float WaveClearHealFraction = 0.4f;
+
 private:
+	void HealPlayers(float Fraction) const;
+
 	void StartIntermission(float Duration);
 	void StartNextWave();
 	void SpawnNextEnemy();

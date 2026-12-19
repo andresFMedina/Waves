@@ -9,6 +9,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Player/WAV_PlayerState.h"
+#include "Containers/Ticker.h"
+#include "Feedback/WAV_HitCameraShake.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/WorldSettings.h"
 
 
 // Sets default values
@@ -44,6 +48,9 @@ AWAV_PlayerCharacter::AWAV_PlayerCharacter()
 
 	// Don't cut Aurora's own attacks/dodge short every time an enemy lands a hit.
 	bHitReactInterruptsMontages = false;
+
+	HitDealtCameraShake = UWAV_HitCameraShake::StaticClass();
+	HitTakenCameraShake = UWAV_HitCameraShake::StaticClass();
 }
 
 UAbilitySystemComponent* AWAV_PlayerCharacter::GetAbilitySystemComponent() const
@@ -76,3 +83,66 @@ void AWAV_PlayerCharacter::PossessedBy(AController* NewController)
 
 
 
+void AWAV_PlayerCharacter::PlayHitFeedback(AActor* DamageSource, float Damage)
+{
+	Super::PlayHitFeedback(DamageSource, Damage);
+	PlayCameraShake(HitTakenCameraShake, HitTakenShakeScale);
+}
+
+void AWAV_PlayerCharacter::NotifyDamageDealt(AActor* Target, float Damage)
+{
+	PlayCameraShake(HitDealtCameraShake, HitDealtShakeScale);
+	StartHitstop(HitstopDuration);
+}
+
+void AWAV_PlayerCharacter::PlayCameraShake(TSubclassOf<UCameraShakeBase> ShakeClass, float Scale) const
+{
+	if (!ShakeClass || Scale <= 0.f) return;
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (PC->IsLocalController())
+		{
+			PC->ClientStartCameraShake(ShakeClass, Scale);
+		}
+	}
+}
+
+void AWAV_PlayerCharacter::StartHitstop(float Duration)
+{
+	if (bHitstopActive || Duration <= 0.f || HitstopTimeDilation >= 1.f) return;
+
+	AWorldSettings* WorldSettings = GetWorldSettings();
+	if (!WorldSettings) return;
+
+	bHitstopActive = true;
+	WorldSettings->SetTimeDilation(HitstopTimeDilation);
+
+	// Real-time ticker: world timers would be slowed down by the dilation itself (and stopped by a pause).
+	TWeakObjectPtr<AWAV_PlayerCharacter> WeakThis(this);
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakThis](float)
+	{
+		if (WeakThis.IsValid())
+		{
+			WeakThis->EndHitstop();
+		}
+		return false;
+	}), Duration);
+}
+
+void AWAV_PlayerCharacter::EndHitstop()
+{
+	if (!bHitstopActive) return;
+	bHitstopActive = false;
+
+	if (AWorldSettings* WorldSettings = GetWorldSettings())
+	{
+		WorldSettings->SetTimeDilation(1.f);
+	}
+}
+
+void AWAV_PlayerCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	EndHitstop();
+	Super::EndPlay(EndPlayReason);
+}

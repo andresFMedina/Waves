@@ -7,6 +7,7 @@
 #include "WAV_AreaBurstAbility.generated.h"
 
 class UGameplayEffect;
+class UNiagaraSystem;
 
 /**
  * Area attack around the avatar (Aurora's ice explosion, GA_Definitive).
@@ -38,6 +39,13 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|AreaBurst")
 	FGameplayTag BurstEventTag;
+
+	/** Niagara system spawned at the avatar's feet on each burst (before OnBurst). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|AreaBurst")
+	TObjectPtr<UNiagaraSystem> BurstFX;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|AreaBurst", meta = (ClampMin = "0.0"))
+	float BurstFXScale = 1.f;
 
 	/** Draws the sphere for a couple of seconds on each burst. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Waves|AreaBurst")

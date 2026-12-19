@@ -11,6 +11,7 @@
 #include "AbilitySystem/Effects/WAV_ExperienceEffect.h"
 #include "AbilitySystem/Effects/WAV_SlowEffect.h"
 #include "Character/BaseCharacter.h"
+#include "Character/WAV_PlayerCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Utils/GameplayTags.h"
 
@@ -58,6 +59,16 @@ bool UWAV_BlueprintLibrary::ApplyDamage(AActor* Source, AActor* Target, float Ba
 	const float Damage = BaseDamage * GetAttackPower(Source);
 	Spec.Data->SetSetByCallerMagnitude(WavesTags::Data::Damage, Damage);
 	ApplyingASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+
+	// Hit feedback: FX + flash on the target (also on the killing hit), shake/hitstop when Aurora is involved.
+	if (ABaseCharacter* DamagedCharacter = Cast<ABaseCharacter>(Target))
+	{
+		DamagedCharacter->PlayHitFeedback(Source, Damage);
+	}
+	if (AWAV_PlayerCharacter* PlayerSource = Cast<AWAV_PlayerCharacter>(Source))
+	{
+		PlayerSource->NotifyDamageDealt(Target, Damage);
+	}
 
 	if (!TargetCharacter || TargetCharacter->IsAlive())
 	{

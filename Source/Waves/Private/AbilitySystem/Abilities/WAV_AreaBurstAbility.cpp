@@ -6,9 +6,11 @@
 #include "Abilities/Tasks/AbilityTask_WaitGameplayEvent.h"
 #include "AbilitySystem/Effects/WAV_SlowEffect.h"
 #include "Character/BaseCharacter.h"
+#include "Components/CapsuleComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "NiagaraFunctionLibrary.h"
 #include "Utils/GameplayTags.h"
 #include "Utils/WAV_BlueprintLibrary.h"
 
@@ -69,6 +71,13 @@ TArray<AActor*> UWAV_AreaBurstAbility::PerformBurst()
 		DrawDebugSphere(World, Center, Radius, 24, HitActors.Num() > 0 ? FColor::Cyan : FColor::Blue, false, 2.f);
 	}
 #endif
+
+	if (BurstFX)
+	{
+		const ACharacter* AvatarCharacter = Cast<ACharacter>(Avatar);
+		const float HalfHeight = AvatarCharacter && AvatarCharacter->GetCapsuleComponent() ? AvatarCharacter->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 0.f;
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(Avatar, BurstFX, Center - FVector(0.f, 0.f, HalfHeight), FRotator::ZeroRotator, FVector(BurstFXScale));
+	}
 
 	OnBurst(Center, HitActors);
 	return HitActors;
